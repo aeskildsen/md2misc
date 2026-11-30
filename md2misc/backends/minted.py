@@ -1,4 +1,3 @@
-
 # --------------------------------------------------------------------------
 # list of languages supported by pygments/minted (01.11.2024)
 # source: https://pygments.org/languages/
@@ -909,5 +908,5 @@ languages = [
     "bro",
     "zephir",
     "zig",
-    "zone"
+    "zone",
 ]

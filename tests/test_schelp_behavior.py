@@ -2,6 +2,7 @@
 How the schelp output is made, for the cases that the fixtures do not show: header values, special sections,
 admonitions, math, code, insertion points and quotation marks.
 """
+
 import pytest
 
 from md2misc import convert_schelp
@@ -61,7 +62,7 @@ def test_metadata_lists_are_a_string_with_commas_or_a_list(value):
         ('summary: "Quoted: with a colon"', "SUMMARY::Quoted: with a colon\n"),
         ("summary: 'Single quoted'", "SUMMARY::Single quoted\n"),
         ("summary: Unquoted: with a colon", "SUMMARY::Unquoted: with a colon\n"),
-        ('related: ["Classes/A", \'Classes/B\']', "RELATED::Classes/A, Classes/B\n"),
+        ("related: [\"Classes/A\", 'Classes/B']", "RELATED::Classes/A, Classes/B\n"),
         ("related: Classes/A, Classes/B", "RELATED::Classes/A, Classes/B\n"),
         ('categories:\n  - "A"\n  - B', "CATEGORIES::A, B\n"),
     ],
@@ -109,16 +110,19 @@ def test_header_without_title_or_class_is_an_error():
 # ------------------------------------------------------ special sections
 
 
-@pytest.mark.parametrize("heading, expected", [
-    ("## Description", "DESCRIPTION::"),
-    ("## description", "DESCRIPTION::"),
-    ("## Examples", "EXAMPLES::"),
-    ("## EXAMPLES", "EXAMPLES::"),
-    ("## Other", "SECTION::Other"),
-    ("### Description", "SUBSECTION::Description"),
-    ("#### Examples", "SUBSUBSECTION::Examples"),
-    ("##### Deeper", "SUBSUBSECTION::Deeper"),
-])
+@pytest.mark.parametrize(
+    "heading, expected",
+    [
+        ("## Description", "DESCRIPTION::"),
+        ("## description", "DESCRIPTION::"),
+        ("## Examples", "EXAMPLES::"),
+        ("## EXAMPLES", "EXAMPLES::"),
+        ("## Other", "SECTION::Other"),
+        ("### Description", "SUBSECTION::Description"),
+        ("#### Examples", "SUBSUBSECTION::Examples"),
+        ("##### Deeper", "SUBSUBSECTION::Deeper"),
+    ],
+)
 def test_headings(heading, expected):
     assert convert_schelp(heading + "\n") == expected + "\n"
 
@@ -126,10 +130,18 @@ def test_headings(heading, expected):
 # ------------------------------------------------------------ admonitions
 
 
-@pytest.mark.parametrize("mark, tag", [
-    ("NOTE", "note"), ("TIP", "note"), ("IMPORTANT", "note"), ("WARNING", "warning"), ("CAUTION", "warning"),
-    ("note", "note"), ("Warning", "warning"),
-])
+@pytest.mark.parametrize(
+    "mark, tag",
+    [
+        ("NOTE", "note"),
+        ("TIP", "note"),
+        ("IMPORTANT", "note"),
+        ("WARNING", "warning"),
+        ("CAUTION", "warning"),
+        ("note", "note"),
+        ("Warning", "warning"),
+    ],
+)
 def test_admonition_tags(mark, tag):
     assert convert_schelp(f"> [!{mark}]\n> The text.\n") == f"{tag}::\nThe text.\n\n::\n"
 
@@ -218,15 +230,18 @@ def test_insertion_point_inside_a_line_is_an_html_comment():
 # ------------------------------------------------------------ inline tags
 
 
-@pytest.mark.parametrize("markdown, expected", [
-    ("**Note:** text.", "strong::Note: :: text."),
-    ("*Note:* text.", "emphasis::Note: :: text."),
-    ("Use `foo:` here.", "Use code::foo: :: here."),
-    ("Use `C:\\` here.", "Use code::C:\\ :: here."),
-    ("[Note:](https://example.com) text.", "link::https://example.com##Note: :: text."),
-    ("Math $a:$ here.", "Math math::a: :: here."),
-    ("Text.[^1]\n\n[^1]: Ends:", "Text.footnote::Ends: ::"),
-])
+@pytest.mark.parametrize(
+    "markdown, expected",
+    [
+        ("**Note:** text.", "strong::Note: :: text."),
+        ("*Note:* text.", "emphasis::Note: :: text."),
+        ("Use `foo:` here.", "Use code::foo: :: here."),
+        ("Use `C:\\` here.", "Use code::C:\\ :: here."),
+        ("[Note:](https://example.com) text.", "link::https://example.com##Note: :: text."),
+        ("Math $a:$ here.", "Math math::a: :: here."),
+        ("Text.[^1]\n\n[^1]: Ends:", "Text.footnote::Ends: ::"),
+    ],
+)
 def test_inline_tag_with_a_colon_or_backslash_at_the_end_gets_a_space(markdown, expected):
     # SCDoc takes the character as part of the end-tag `::`
     assert convert_schelp(markdown + "\n") == expected + "\n"
@@ -268,15 +283,19 @@ def test_quotation_marks_stay():
     assert convert_schelp("He said \"it is 'fine' now\".\n") == "He said \"it is 'fine' now\".\n"
 
 
-@pytest.mark.parametrize("markdown, schelp", [
-    ("A word**bold**.\n", "A word\u2060strong::bold::.\n"),
-    ("A word*italic*.\n", "A word\u2060emphasis::italic::.\n"),
-    ("A word`code`.\n", "A word\u2060code::code::.\n"),
-    ("A word[link](https://example.com).\n", "A word\u2060link::https://example.com##link::.\n"),
-    ("A word$x$.\n", "A word\u2060math::x::.\n"),
-    ("A word[^1].\n\n[^1]: A note.\n", "A word footnote::A note.::.\n"),
-    ("A word **bold** and 2**bold**.\n", "A word strong::bold:: and 2strong::bold::.\n"),
-], ids=["bold", "italic", "code", "link", "math", "footnote", "no letter before"])
+@pytest.mark.parametrize(
+    "markdown, schelp",
+    [
+        ("A word**bold**.\n", "A word\u2060strong::bold::.\n"),
+        ("A word*italic*.\n", "A word\u2060emphasis::italic::.\n"),
+        ("A word`code`.\n", "A word\u2060code::code::.\n"),
+        ("A word[link](https://example.com).\n", "A word\u2060link::https://example.com##link::.\n"),
+        ("A word$x$.\n", "A word\u2060math::x::.\n"),
+        ("A word[^1].\n\n[^1]: A note.\n", "A word footnote::A note.::.\n"),
+        ("A word **bold** and 2**bold**.\n", "A word strong::bold:: and 2strong::bold::.\n"),
+    ],
+    ids=["bold", "italic", "code", "link", "math", "footnote", "no letter before"],
+)
 def test_tag_directly_after_a_letter(markdown, schelp):
     # SCDoc takes letters directly before `::` as the name of a tag: a word joiner (U+2060), or a space before a
     # footnote, keeps the word and the tag apart

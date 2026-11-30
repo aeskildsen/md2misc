@@ -1,6 +1,7 @@
 """
 The TeX backend as a library: the arguments of `convert`, the default template, the warnings and the errors.
 """
+
 import subprocess
 import sys
 from pathlib import Path
@@ -36,8 +37,9 @@ def test_unnumbered_headings():
 def test_override_language_gives_every_code_block_the_language():
     markdown = "```python\nx = 1\n```\n"
     assert "\\begin{minted}{python}" in convert(markdown)
-    assert "\\begin{minted}{supercollider}" in convert(markdown, minted_language="supercollider",
-                                                       override_language=True)
+    assert "\\begin{minted}{supercollider}" in convert(
+        markdown, minted_language="supercollider", override_language=True
+    )
 
 
 def test_default_template_has_the_tokens_for_the_body_and_the_document_class():

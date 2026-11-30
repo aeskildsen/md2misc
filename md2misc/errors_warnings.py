@@ -11,6 +11,7 @@ class Md2miscError(Exception):
     """
     base class for all errors of md2misc. `message` holds the text of the error.
     """
+
     def __init__(self, message: str):
         super().__init__(message)
         self.message = message
@@ -31,6 +32,7 @@ class UnsupportedConstruct(Md2miscError):
     a Markdown construct that the output format cannot write. `line` is the line of the construct, if
     known. `describe(source)` gives the message with the name of the Markdown file.
     """
+
     def __init__(self, backend: str, construct: str, line: int = None):
         """
         :param backend: the name of the output format
@@ -72,14 +74,14 @@ class IndentationException(ParsingException):
     """
     error logs relative to list indentation
     """
+
     logs = {
         "firstindent": "ERROR. - inconsistant indentation in markdown list \n"
-                       + "`@@TOKEN@@` \n"
-                       + "all items must be as indented than the first list item or more.",
+        + "`@@TOKEN@@` \n"
+        + "all items must be as indented than the first list item or more.",
         "multiplier": "ERROR. inconsistant indentation level in list \n"
-                      + "`@@TOKEN@@` \nall list items must share a common indentation multiplier.\n"
-                      + "the first indented item defines the indentation multiplier."
-
+        + "`@@TOKEN@@` \nall list items must share a common indentation multiplier.\n"
+        + "the first indented item defines the indentation multiplier.",
     }  # all possible error logs
 
     def __init__(self, key, lstext):
@@ -94,6 +96,7 @@ class Warnings:
     """
     class to give custom warnings, with the category `Md2miscWarning`. the warnings do not change the output.
     """
+
     logs = {
         "list_deep_nesting": "deep list nesting. you may need to change base tex options in the header.",
         "lang_not_supported": "language `@@TOKEN@@` is not supported by minted/Pygments. see https://pygments.org/languages/ for a list of supported languages.",

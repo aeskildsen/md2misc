@@ -2,6 +2,7 @@
 The schelp output has not changed: every fixture in tests/schelp is converted and compared with the .schelp file
 next to it.
 """
+
 import pytest
 
 from schelp_fixtures import convert, fixtures, needs_pandoc

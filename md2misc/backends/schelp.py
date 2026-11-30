@@ -46,8 +46,12 @@ class SchelpBackend(Backend):
     tag_regex = r"\w::"
 
     # the sections that SCDoc tells apart from other sections, by the text of a level 2 heading
-    special_sections = {"description": "DESCRIPTION", "examples": "EXAMPLES", "class methods": "CLASSMETHODS",
-                        "instance methods": "INSTANCEMETHODS"}
+    special_sections = {
+        "description": "DESCRIPTION",
+        "examples": "EXAMPLES",
+        "class methods": "CLASSMETHODS",
+        "instance methods": "INSTANCEMETHODS",
+    }
 
     # the sections whose methods and argument tables the converters write as `METHOD::` and `ARGUMENT::`, and the
     # mark before the name of each method in a method heading. SCDoc uses the same marks in the anchors of methods
@@ -93,7 +97,9 @@ class SchelpBackend(Backend):
         else a string.
         """
         if key not in cls.header_keys:
-            raise UnsupportedConstruct(cls.name, f"front matter key `{key}` (the keys are {', '.join(cls.header_keys)})", line)
+            raise UnsupportedConstruct(
+                cls.name, f"front matter key `{key}` (the keys are {', '.join(cls.header_keys)})", line
+            )
         if key in cls.list_keys:
             if isinstance(value, str):
                 value = value.split(",")
@@ -150,7 +156,7 @@ class SchelpBackend(Backend):
             if isinstance(value, str):
                 value = self._unquote(value)
             values[key] = self._header_value(key, value, line_number)
-        return values, "\n" * (end + 1) + "\n".join(lines[end + 1:])
+        return values, "\n" * (end + 1) + "\n".join(lines[end + 1 :])
 
     def header(self, values: dict) -> str:
         """
@@ -165,8 +171,10 @@ class SchelpBackend(Backend):
         if not values:
             return ""
         if "title" not in values and "class" not in values:
-            raise DocumentError("the header of a schelp document needs a title or a class: "
-                                "use `title:` or `class:` in the front matter, a level 1 heading, or give the value")
+            raise DocumentError(
+                "the header of a schelp document needs a title or a class: "
+                "use `title:` or `class:` in the front matter, a level 1 heading, or give the value"
+            )
         out = ""
         for key in self.header_keys:
             if key in values:
@@ -189,8 +197,13 @@ class SchelpBackend(Backend):
         """
         unused = sorted(set(self.insertions) - self.used_insertions)
         if unused:
-            raise DocumentError("the document has no insertion point for: " + ", ".join(unused)
-                                + " (a line like `<!-- md2misc: " + unused[0] + " -->`)")
+            raise DocumentError(
+                "the document has no insertion point for: "
+                + ", ".join(unused)
+                + " (a line like `<!-- md2misc: "
+                + unused[0]
+                + " -->`)"
+            )
 
     # ------------------------------------------------------------ checks
 
@@ -200,8 +213,9 @@ class SchelpBackend(Backend):
     # a source in a citation: `@key`, with an optional locator after a comma. `-@key` is the form that does not
     # name the author in the text, which has no use in a footnote: the `-` is ignored
     citation_item_regex = r"\s*-?@([^\s,;@\]]+)(?:\s*,\s*([^;@]*?))?\s*"
-    markup_in_quote_construct = ("code, math, a link, a footnote, a citation, or bold or italic text in a block "
-                                 "quote (the quote is in italics)")
+    markup_in_quote_construct = (
+        "code, math, a link, a footnote, a citation, or bold or italic text in a block quote (the quote is in italics)"
+    )
     footnote_definition_regex = r"\[\^\d+\]:"
     footnote_mark_regex = r"\[\^\d+\]"
     thematic_break_regex = r" {0,3}([-*_])([ \t]*\1){2,}[ \t]*$"
@@ -214,17 +228,20 @@ class SchelpBackend(Backend):
         whether the line can be a line of a paragraph: it is not empty and it does not start another construct.
         """
         return bool(line.strip()) and not (
-            re.match(self.list_item_regex, line) or re.match(syntax.HEADING_STRICT, line)
+            re.match(self.list_item_regex, line)
+            or re.match(syntax.HEADING_STRICT, line)
             or line.lstrip().startswith((">", syntax.CODE_FENCE, "|"))
         )
 
     def _check_heading_source(self, text: str, line: int):
         # the name of a section is plain text
-        if (self.code_token[0] in text or re.search(r"\*[^*\n]+\*", text)
-                or re.search(syntax.INLINE_MATH_STRICT, text)):
+        if self.code_token[0] in text or re.search(r"\*[^*\n]+\*", text) or re.search(syntax.INLINE_MATH_STRICT, text):
             self.unsupported("bold, italic text, code or math in a heading", line)
-        if (re.search(syntax.LINK, text) or re.search(self.footnote_mark_regex, text)
-                or re.search(syntax.CITATION, text)):
+        if (
+            re.search(syntax.LINK, text)
+            or re.search(self.footnote_mark_regex, text)
+            or re.search(syntax.CITATION, text)
+        ):
             self.unsupported("link, footnote or citation in a heading", line)
 
     def _check_citation(self, citation: str, line: int = None):
@@ -233,12 +250,12 @@ class SchelpBackend(Backend):
         source is a key with `@` before it, and an optional locator after a comma: `@doe1999, p. 30`.
         """
         if not self.bibliography:
-            self.unsupported("citation (give a bibliography to the conversion, or write the citation as text)",
-                             line)
+            self.unsupported("citation (give a bibliography to the conversion, or write the citation as text)", line)
         for item in citation.split(";"):
             if not re.fullmatch(self.citation_item_regex, item):
-                self.unsupported(f"citation `[{citation}]` (the forms are `[@key]`, `[@key, p. 30]` and "
-                                 "`[@key; @other]`)", line)
+                self.unsupported(
+                    f"citation `[{citation}]` (the forms are `[@key]`, `[@key, p. 30]` and `[@key; @other]`)", line
+                )
 
     def _check_table(self, lines: list, number: int, in_methods: bool, in_method: bool) -> int:
         """
@@ -261,8 +278,9 @@ class SchelpBackend(Backend):
                     self.unsupported("`|` in code in a table (write `\\|`)", index + 1)
         header = tables.split_row(lines[number])
         if len(tables.split_row(lines[number + 1])) != len(header):
-            self.unsupported("table whose delimiter row has another number of cells than its header row",
-                             header_line + 1)
+            self.unsupported(
+                "table whose delimiter row has another number of cells than its header row", header_line + 1
+            )
         if end == number + 2:
             self.unsupported("table without rows", header_line)
         for index in range(number + 2, end):
@@ -276,11 +294,19 @@ class SchelpBackend(Backend):
         else:
             for cell in header:
                 # the header row is bold, and SCDoc's `strong::` cannot hold other tags
-                if ("`" in cell or "*" in cell or re.search(syntax.INLINE_MATH_STRICT, cell)
-                        or re.search(syntax.LINK, cell) or re.search(self.footnote_mark_regex, cell)
-                        or re.search(syntax.CITATION, cell)):
-                    self.unsupported("code, math, a link, a footnote, a citation, or bold or italic text in the "
-                                     "header row of a table (the header row is bold)", header_line)
+                if (
+                    "`" in cell
+                    or "*" in cell
+                    or re.search(syntax.INLINE_MATH_STRICT, cell)
+                    or re.search(syntax.LINK, cell)
+                    or re.search(self.footnote_mark_regex, cell)
+                    or re.search(syntax.CITATION, cell)
+                ):
+                    self.unsupported(
+                        "code, math, a link, a footnote, a citation, or bold or italic text in the "
+                        "header row of a table (the header row is bold)",
+                        header_line,
+                    )
         return end
 
     def _check_argument_table(self, lines: list, number: int, end: int):
@@ -291,8 +317,9 @@ class SchelpBackend(Backend):
         header_line = number + 1
         header = tables.split_row(lines[number])
         if len(header) < 2:
-            self.unsupported("argument table with one column (the first column is the name, the last the text)",
-                             header_line)
+            self.unsupported(
+                "argument table with one column (the first column is the name, the last the text)", header_line
+            )
         if not all(header[1:-1]):
             self.unsupported("argument table column without a heading", header_line)
         names = set()
@@ -329,9 +356,14 @@ class SchelpBackend(Backend):
         if "#" in path or "#" in caption:
             return "`#` in the caption or the path of an image"
         # SCDoc shows the caption as plain text
-        if (cls.code_token[0] in caption or "`" in caption or "*" in caption
-                or re.search(syntax.INLINE_MATH_STRICT, caption) or re.search(syntax.MATH_TOKEN_REGEX, caption)
-                or re.search(r"\[[^\]]*\]", caption)):
+        if (
+            cls.code_token[0] in caption
+            or "`" in caption
+            or "*" in caption
+            or re.search(syntax.INLINE_MATH_STRICT, caption)
+            or re.search(syntax.MATH_TOKEN_REGEX, caption)
+            or re.search(r"\[[^\]]*\]", caption)
+        ):
             return "code, math, a link, a footnote, or bold or italic text in the caption of an image"
         return None
 
@@ -347,9 +379,14 @@ class SchelpBackend(Backend):
             self.unsupported("list in a block quote", line)
         if re.match(syntax.HEADING_STRICT, content):
             self.unsupported("heading in a block quote", line)
-        if (self.code_token[0] in content or "*" in content or re.search(syntax.INLINE_MATH_STRICT, content)
-                or re.search(syntax.LINK, content) or re.search(self.footnote_mark_regex, content)
-                or re.search(syntax.CITATION, content)):
+        if (
+            self.code_token[0] in content
+            or "*" in content
+            or re.search(syntax.INLINE_MATH_STRICT, content)
+            or re.search(syntax.LINK, content)
+            or re.search(self.footnote_mark_regex, content)
+            or re.search(syntax.CITATION, content)
+        ):
             self.unsupported(self.markup_in_quote_construct, line)
 
     indented_regex = r"( {4}|\t)\S"
@@ -372,7 +409,8 @@ class SchelpBackend(Backend):
                 index = following + 1
                 continue
             if re.match(self.footnote_definition_regex, line) or not (
-                    self._is_paragraph_line(line) or re.match(self.indented_regex, line)):
+                self._is_paragraph_line(line) or re.match(self.indented_regex, line)
+            ):
                 break
             paragraphs[-1].append(index)
             index += 1
@@ -392,8 +430,11 @@ class SchelpBackend(Backend):
                 number += 1
                 continue
             paragraphs = self.footnote_paragraphs(lines, number)
-            out.append(self.footnote_paragraph_mark.join(" ".join(lines[i].strip() for i in paragraph)
-                                                         for paragraph in paragraphs))
+            out.append(
+                self.footnote_paragraph_mark.join(
+                    " ".join(lines[i].strip() for i in paragraph) for paragraph in paragraphs
+                )
+            )
             number = paragraphs[-1][-1] + 1
         return "\n".join(out)
 
@@ -407,18 +448,28 @@ class SchelpBackend(Backend):
         checked in `check_source()`.
         """
         line = lines[number]
-        if (not in_methods or part in (None, "discussion") or not line.strip()
-                or re.match(syntax.HEADING_STRICT, line) or tables.starts_table(lines, number)):
+        if (
+            not in_methods
+            or part in (None, "discussion")
+            or not line.strip()
+            or re.match(syntax.HEADING_STRICT, line)
+            or tables.starts_table(lines, number)
+        ):
             return part
         paragraph_start = number == 0 or not lines[number - 1].strip()
         if paragraph_start and line.startswith(self.returns_mark) and part != "returns":
             return "returns"
         if part == "table":
-            self.unsupported("text after the argument table of a method (only a `Returns:` paragraph or a "
-                             "`#### Discussion` heading can follow it)", number + 1)
+            self.unsupported(
+                "text after the argument table of a method (only a `Returns:` paragraph or a "
+                "`#### Discussion` heading can follow it)",
+                number + 1,
+            )
         if part == "returns" and paragraph_start:
-            self.unsupported("text after the `Returns:` paragraph of a method (put a `#### Discussion` heading "
-                             "before it)", number + 1)
+            self.unsupported(
+                "text after the `Returns:` paragraph of a method (put a `#### Discussion` heading before it)",
+                number + 1,
+            )
         return part
 
     def check_source(self, markdown: str):
@@ -479,20 +530,29 @@ class SchelpBackend(Backend):
                 if level == 1:
                     level_1_headings += 1
                     if level_1_headings > 1:
-                        self.unsupported("second level 1 heading (the first one is the title of the document: use level 2 for sections)", line_number)
+                        self.unsupported(
+                            "second level 1 heading (the first one is the title of the document: use level 2 for sections)",
+                            line_number,
+                        )
                 if level == 2:
                     methods_mark = self.methods_sections.get(heading[3].strip().lower())
                     method_part = None
                 if methods_mark and level == 3 and re.match(self.method_heading_regex(methods_mark), line):
                     method_part = "text"
-                elif (methods_mark and method_part not in (None, "discussion")
-                      and re.match(self.discussion_heading_regex, line)):
+                elif (
+                    methods_mark
+                    and method_part not in (None, "discussion")
+                    and re.match(self.discussion_heading_regex, line)
+                ):
                     method_part = "discussion"
                 elif methods_mark and level >= 3:
-                    self.unsupported(f"heading in a methods section that is not a method or the discussion of a "
-                                     f"method (a method heading is like `### {methods_mark}ar` or "
-                                     f"`### {methods_mark}ar, {methods_mark}kr`; one `#### Discussion` heading "
-                                     f"can follow it)", line_number)
+                    self.unsupported(
+                        f"heading in a methods section that is not a method or the discussion of a "
+                        f"method (a method heading is like `### {methods_mark}ar` or "
+                        f"`### {methods_mark}ar, {methods_mark}kr`; one `#### Discussion` heading "
+                        f"can follow it)",
+                        line_number,
+                    )
                 else:
                     self._check_heading_source(heading[3], line_number)
             if number >= table_end and tables.starts_table(lines, number):
@@ -517,8 +577,9 @@ class SchelpBackend(Backend):
             if re.search(syntax.AUDIO, text):
                 self.unsupported("audio file", line_number)
             for image in re.finditer(syntax.IMAGE, text):
-                self._check_image(image, text, previous, lines[number + 1] if number + 1 < len(lines) else "",
-                                  line_number)
+                self._check_image(
+                    image, text, previous, lines[number + 1] if number + 1 < len(lines) else "", line_number
+                )
             for citation in re.finditer(syntax.CITATION, text):
                 self._check_citation(citation[1], line_number)
             if re.search(self.autolink_regex, prose):
@@ -537,8 +598,11 @@ class SchelpBackend(Backend):
             for emphasis in chain(re.finditer(syntax.BOLD, text), re.finditer(syntax.ITALIC, text)):
                 if self.code_token[0] in emphasis[1]:
                     self.unsupported("code inside bold or italic text", line_number)
-                if (re.search(syntax.LINK, emphasis[1]) or re.search(self.footnote_mark_regex, emphasis[1])
-                        or re.search(syntax.CITATION, emphasis[1])):
+                if (
+                    re.search(syntax.LINK, emphasis[1])
+                    or re.search(self.footnote_mark_regex, emphasis[1])
+                    or re.search(syntax.CITATION, emphasis[1])
+                ):
                     self.unsupported("link, footnote or citation inside bold or italic text", line_number)
             if re.match(self.footnote_definition_regex, text):
                 # the lines after the definition line
@@ -550,8 +614,10 @@ class SchelpBackend(Backend):
             is_quote = text.startswith(">")
             if is_quote and not previous_is_quote:
                 if re.match(self.alert_mark_regex, text) and not self.admonition_tag(text):
-                    self.unsupported("alert of a kind that is not known (the kinds are "
-                                     + ", ".join(self.admonitions) + ")", line_number)
+                    self.unsupported(
+                        "alert of a kind that is not known (the kinds are " + ", ".join(self.admonitions) + ")",
+                        line_number,
+                    )
                 plain_quote = not self.admonition_tag(text)
             if is_quote and plain_quote:
                 self._check_quote_line(text, line_number)
@@ -592,7 +658,9 @@ class SchelpBackend(Backend):
         if level == 1:
             # the title of the document: it goes in the header, which escapes it
             if self.title_heading is not None:
-                self.unsupported("second level 1 heading (the first one is the title of the document: use level 2 for sections)")
+                self.unsupported(
+                    "second level 1 heading (the first one is the title of the document: use level 2 for sections)"
+                )
             self.title_heading = self._unescape(text.strip())
             return ""
         special = self.special_sections.get(text.strip().lower()) if level == 2 else None
@@ -675,9 +743,14 @@ class SchelpBackend(Backend):
             mark = re.escape(self.code_token[0])
             if any("\n" in self.stash[token] for token in re.findall(mark + r"\d+" + mark, paragraph)):
                 self.unsupported("code block in a block quote")
-            if (self.code_token[0] in paragraph or "*" in paragraph
-                    or re.search(syntax.MATH_TOKEN_REGEX, paragraph) or re.search(self.tag_regex, paragraph)
-                    or re.search(syntax.LINK, paragraph) or re.search(self.footnote_mark_regex, paragraph)):
+            if (
+                self.code_token[0] in paragraph
+                or "*" in paragraph
+                or re.search(syntax.MATH_TOKEN_REGEX, paragraph)
+                or re.search(self.tag_regex, paragraph)
+                or re.search(syntax.LINK, paragraph)
+                or re.search(self.footnote_mark_regex, paragraph)
+            ):
                 self.unsupported(self.markup_in_quote_construct)
         if not paragraphs:
             return ""
@@ -831,7 +904,7 @@ class SchelpBackend(Backend):
 
         out, position = [], 0
         for index, citation in enumerate(found):
-            before = string[position:citation.start()]
+            before = string[position : citation.start()]
             if index in in_footnote:
                 text = parts[index][0]
             else:
@@ -875,7 +948,7 @@ class SchelpBackend(Backend):
             text = self._pandoc_text(inlines)
             authors = re.match(r"(.+?)\.\s(?=\d{4}|n\.d\.)", previous)
             if text.startswith("———") and authors:
-                text = authors[1] + text[len("———"):].lstrip("—")
+                text = authors[1] + text[len("———") :].lstrip("—")
             out[key] = previous = text
         return out
 
@@ -968,9 +1041,18 @@ class SchelpBackend(Backend):
         # already (see `write_citations()`)
         string = re.sub(self.after_letter + r"footnote::", " footnote::", string)
         # the other inline tags get a word joiner. code and math are still tokens here
-        string = re.sub(self.after_letter + r"(?=(strong|emphasis|link)::|" + syntax.MATH_TOKEN_REGEX + "|"
-                        + re.escape(self.code_token[0]) + r"\d+" + re.escape(self.code_token[0]) + ")",
-                        self.word_joiner, string)
+        string = re.sub(
+            self.after_letter
+            + r"(?=(strong|emphasis|link)::|"
+            + syntax.MATH_TOKEN_REGEX
+            + "|"
+            + re.escape(self.code_token[0])
+            + r"\d+"
+            + re.escape(self.code_token[0])
+            + ")",
+            self.word_joiner,
+            string,
+        )
         # paragraphs are separated by one empty line; the document ends with one line ending
         string = re.sub(r"\n{3,}", "\n\n", string).strip("\n")
         return string + "\n" if string else ""

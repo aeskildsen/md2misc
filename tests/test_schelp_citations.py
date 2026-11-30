@@ -3,6 +3,7 @@ Citations in the schelp output: with a bibliography, pandoc writes each citation
 becomes a footnote. The first citation of a source gives its reference entry, later citations the short form.
 A citation in a footnote gives the short form in parentheses. The tests that run pandoc are skipped without it.
 """
+
 from pathlib import Path
 
 import pytest
@@ -11,45 +12,51 @@ from md2misc import DocumentError, UnsupportedConstruct, convert, convert_schelp
 
 BIBLIOGRAPHY = Path(__file__).parent / "schelp" / "citations.bib"
 DOE = "Doe, Jane. 1999. emphasis::Sound and Wood::. Acme"
-SMITH = ("Smith, John, and Ann Lee. 2000. “Bars and Rods: A Study of Modes.” emphasis::Journal of Acoustics:: 3: "
-         "1–9. link::https://doi.org/10.1000/xyz::")
+SMITH = (
+    "Smith, John, and Ann Lee. 2000. “Bars and Rods: A Study of Modes.” emphasis::Journal of Acoustics:: 3: "
+    "1–9. link::https://doi.org/10.1000/xyz::"
+)
 
 
 def schelp(markdown: str) -> str:
     return convert_schelp(markdown, bibliography=BIBLIOGRAPHY)
 
 
-@pytest.mark.parametrize("citation, footnote", [
-    ("[@doe1999]", DOE + "."),
-    ("[@doe1999, p. 30]", DOE + ", p. 30."),
-    ("[@doe1999, 30]", DOE + ", p. 30."),
-    ("[@doe1999, 30-35]", DOE + ", pp. 30–35."),
-    ("[@doe1999, chap. 2]", DOE + ", chap. 2."),
-    ("[-@doe1999]", DOE + "."),
-    ("[@doe1999; @smith2000]", DOE + "; " + SMITH + "."),
-], ids=["key", "page", "page number", "pages", "other locator", "no author", "two sources"])
+@pytest.mark.parametrize(
+    "citation, footnote",
+    [
+        ("[@doe1999]", DOE + "."),
+        ("[@doe1999, p. 30]", DOE + ", p. 30."),
+        ("[@doe1999, 30]", DOE + ", p. 30."),
+        ("[@doe1999, 30-35]", DOE + ", pp. 30–35."),
+        ("[@doe1999, chap. 2]", DOE + ", chap. 2."),
+        ("[-@doe1999]", DOE + "."),
+        ("[@doe1999; @smith2000]", DOE + "; " + SMITH + "."),
+    ],
+    ids=["key", "page", "page number", "pages", "other locator", "no author", "two sources"],
+)
 def test_first_citation_gives_the_reference_entry(citation, footnote, pandoc):
     assert schelp(f"A text {citation}.\n") == f"A text footnote::{footnote}::.\n"
 
 
 def test_later_citation_gives_the_short_form(pandoc):
     out = schelp("One [@doe1999]. Two [@doe1999, 31]. Three [@smith2000; @doe1999].\n")
-    assert out == (f"One footnote::{DOE}.::. Two footnote::Doe 1999, 31.::. "
-                   f"Three footnote::{SMITH}; Doe 1999.::.\n")
+    assert out == (f"One footnote::{DOE}.::. Two footnote::Doe 1999, 31.::. Three footnote::{SMITH}; Doe 1999.::.\n")
 
 
 def test_works_of_one_author_and_year_are_told_apart(pandoc):
     out = schelp("One [@doe1999]. Two [@doe1999b]. Again [@doe1999b].\n")
-    assert out == ("One footnote::Doe, Jane. 1999b. emphasis::Sound and Wood::. Acme.::. "
-                   # the style writes `———` for the second work of an author in a list; a footnote names the
-                   # author again
-                   "Two footnote::Doe, Jane. 1999a. emphasis::More Wood::. Acme.::. Again footnote::Doe 1999a.::.\n")
+    assert out == (
+        "One footnote::Doe, Jane. 1999b. emphasis::Sound and Wood::. Acme.::. "
+        # the style writes `———` for the second work of an author in a list; a footnote names the
+        # author again
+        "Two footnote::Doe, Jane. 1999a. emphasis::More Wood::. Acme.::. Again footnote::Doe 1999a.::.\n"
+    )
 
 
 def test_citation_in_a_footnote_gives_the_short_form_in_parentheses(pandoc):
     out = schelp("Text.[^1] More [@smith2000].\n\n[^1]: As in [@doe1999, 30].\n\n    And [@smith2000].\n")
-    assert out == ("Text.footnote::As in (Doe 1999, 30).\n\nAnd (Smith and Lee 2000).:: "
-                   f"More footnote::{SMITH}.::.\n")
+    assert out == (f"Text.footnote::As in (Doe 1999, 30).\n\nAnd (Smith and Lee 2000).:: More footnote::{SMITH}.::.\n")
 
 
 def test_citation_directly_after_a_word(pandoc):
@@ -98,8 +105,9 @@ def test_text_without_citations_does_not_need_the_bibliography(monkeypatch):
 
 
 def test_citation_without_a_bibliography_names_the_choices():
-    with pytest.raises(UnsupportedConstruct, match="give a bibliography to the conversion, or write the citation "
-                                                   "as text"):
+    with pytest.raises(
+        UnsupportedConstruct, match="give a bibliography to the conversion, or write the citation as text"
+    ):
         convert_schelp("A text [@doe1999].\n")
 
 

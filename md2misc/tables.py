@@ -8,6 +8,7 @@ cell for each column: hyphens with an optional colon at each end (`---`, `:--`, 
 the backends use these functions to find tables in the source and in the converters, so that both find the same
 tables.
 """
+
 import re
 
 # a cell of the delimiter row. the colons give the alignment, which no backend uses
@@ -74,8 +75,12 @@ def starts_table(lines: list, number: int) -> bool:
     if number + 1 >= len(lines):
         return False
     header = lines[number]
-    return (bool(header.strip()) and has_pipe(header) and indent(header) <= MAX_INDENT
-            and is_delimiter_row(lines[number + 1]))
+    return (
+        bool(header.strip())
+        and has_pipe(header)
+        and indent(header) <= MAX_INDENT
+        and is_delimiter_row(lines[number + 1])
+    )
 
 
 # a line that starts another block ends a table. other lines without a pipe would be rows in GFM, but not in

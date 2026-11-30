@@ -48,10 +48,12 @@ def process_list_indentation(lstext):
         if indent < 0:
             raise IndentationException(key="firstindent", lstext=lstext)  # raise an error, print error msg, exit
         else:
-            lsitems.append([
-                re.sub(r"^\s*-\s*", "", item),  # item content
-                indent  # indentation (n° of spaces)
-            ])
+            lsitems.append(
+                [
+                    re.sub(r"^\s*-\s*", "", item),  # item content
+                    indent,  # indentation (n° of spaces)
+                ]
+            )
 
     # if there are different indentation levels,
     # - check that all levels have a common multiplier
@@ -79,11 +81,11 @@ def process_list_indentation(lstext):
 
 def get_matching_brackets(code: str):
     r"""
-    Finds and returns the substring of the input code contained by an 
+    Finds and returns the substring of the input code contained by an
     outer pair of matching opening and closing curly brackets `{...}`, assuming that any inner pairs of brackets which are opened are closed again.
-    
+
     Escaped brackets `\{` and `\}` are ignored.
-    
+
     :param code: The input string containing code with curly brackets.
     :return: The substring from the start of the input code up to and including
              the matching closing bracket.
@@ -92,10 +94,10 @@ def get_matching_brackets(code: str):
     numOpened = 0
     hasOpened = False
     for c in code:
-        if c == '{' and code[pos-1] != "\\":
+        if c == "{" and code[pos - 1] != "\\":
             numOpened += 1
             hasOpened = True
-        elif c == '}' and code[pos-1] != "\\":
+        elif c == "}" and code[pos - 1] != "\\":
             numOpened -= 1
             if numOpened == 0 and hasOpened:
                 # we found the closing bracket

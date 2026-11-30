@@ -24,8 +24,14 @@ class TeXBackend(Backend):
         "article": ["section", "subsection", "subsubsection"],
         "book": ["chapter", "section", "subsection", "subsubsection"],
     }
-    def __init__(self, unnumbered: bool = False, document_class: str = "article",
-                 minted_language: str = "text", override_language: bool = False):
+
+    def __init__(
+        self,
+        unnumbered: bool = False,
+        document_class: str = "article",
+        minted_language: str = "text",
+        override_language: bool = False,
+    ):
         self.unnumbered = unnumbered
         self.document_class = document_class
         self.minted_language = minted_language
@@ -47,7 +53,7 @@ class TeXBackend(Backend):
         string = string.replace("$", r"\$")
         string = string.replace("%", r"\%")
         string = string.replace(r"$", r"\&")
-        #string = string.replace(r"~", r"\~") # leads to an error if ~ is used in an inline quote
+        # string = string.replace(r"~", r"\~") # leads to an error if ~ is used in an inline quote
         string = string.replace("_", r"\_")
         string = string.replace("&", r"\&")
         string = re.sub(r"\^", r"\\^", string, flags=re.M)
@@ -199,7 +205,7 @@ class TeXBackend(Backend):
 
         # titles are converted to captions
         if title:
-            env = env.replace("@@CAPTIONTOKEN@@", r'\caption{' + title + r'}')
+            env = env.replace("@@CAPTIONTOKEN@@", r"\caption{" + title + r"}")
         else:  # remove captiontoken line
             env = env.replace("@@CAPTIONTOKEN@@\n", "")
 
@@ -246,6 +252,10 @@ class TeXBackend(Backend):
         # string = re.sub(r"{\s+", r"{", string, flags=re.M)  # remove whitespace after opening curly brace
         # string = re.sub(r"\s+}", r"}", string, flags=re.M)  # remove whitespace before closing curly brace
         string = re.sub(r"\n{2,}", r"\n\n", string, flags=re.M)  # reduce 2+ consecutive newlines to 2
-        string = re.sub(r"(\\begin\{.*?)\n{2,}", r"\1\n", string, flags=re.M)  # replace multiple consecutive newlines after \begin with just one
-        string = re.sub(r"\n{2,}( *\\end\{)", r"\n\1", string, flags=re.M) # replace multiple consecutive newlines before \end with just one
+        string = re.sub(
+            r"(\\begin\{.*?)\n{2,}", r"\1\n", string, flags=re.M
+        )  # replace multiple consecutive newlines after \begin with just one
+        string = re.sub(
+            r"\n{2,}( *\\end\{)", r"\n\1", string, flags=re.M
+        )  # replace multiple consecutive newlines before \end with just one
         return string

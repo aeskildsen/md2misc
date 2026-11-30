@@ -19,6 +19,7 @@ the current converter. Look at the diff afterwards.
 
   python3 tests/schelp_fixtures.py update
 """
+
 import argparse
 import importlib
 import json
@@ -153,7 +154,10 @@ def render_texts(sclang: str, texts: dict, timeout: int = 180, copied: list = No
             + "0.exit;\n"
         )
         env = dict(
-            os.environ, HOME=str(tmp / "home"), XDG_DATA_HOME=str(data), XDG_CONFIG_HOME=str(data),
+            os.environ,
+            HOME=str(tmp / "home"),
+            XDG_DATA_HOME=str(data),
+            XDG_CONFIG_HOME=str(data),
             QT_QPA_PLATFORM="offscreen",
         )
         done = subprocess.run([sclang, str(script)], env=env, capture_output=True, text=True, timeout=timeout)
@@ -192,8 +196,11 @@ def render_all(sclang: str, timeout: int = 180) -> dict:
     fixtures with a bibliography are not rendered.
     """
     with_pandoc = find_pandoc() is not None
-    results = render_texts(sclang, {md_path.stem: convert(md_path) for md_path in fixtures()
-                                    if with_pandoc or not needs_pandoc(md_path)}, timeout)
+    results = render_texts(
+        sclang,
+        {md_path.stem: convert(md_path) for md_path in fixtures() if with_pandoc or not needs_pandoc(md_path)},
+        timeout,
+    )
     errors = [f"{name}: {result}" for name, result in results.items() if isinstance(result, RenderError)]
     if errors:
         raise RenderError("\n".join(errors))

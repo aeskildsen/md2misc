@@ -20,6 +20,7 @@ contributors do not run `build`: the fixtures are the frozen reference.
 
   python3 tests/battery.py build
 """
+
 import argparse
 import contextlib
 import importlib
@@ -121,6 +122,7 @@ def count_constructs(md: str) -> dict:
 
 # ------------------------------------------------------------------ build
 
+
 def export_book():
     """Export the docs folder of the book at the fixed commit."""
     if BOOK_EXPORT.exists():
@@ -128,7 +130,8 @@ def export_book():
     BOOK_EXPORT.mkdir()
     archive = subprocess.run(
         ["git", "-C", str(BOOK_REPO), "archive", BOOK_COMMIT],
-        check=True, capture_output=True,
+        check=True,
+        capture_output=True,
     ).stdout
     subprocess.run(["tar", "-x", "-C", str(BOOK_EXPORT)], input=archive, check=True)
 
@@ -223,7 +226,8 @@ def build(args):
         md = path.read_text()
         counts = count_constructs(md)
         synthetic[path.stem] = {
-            "md": md, "counts": counts,
+            "md": md,
+            "counts": counts,
             "covers": {k for k, v in counts.items() if v},
         }
 
@@ -298,12 +302,15 @@ def main():
     sub = p.add_subparsers(dest="cmd", required=True)
     for name, fn in (("build", build),):
         s = sub.add_parser(name)
-        s.add_argument("--converter", default=str(REPO),
-                       help="folder that holds the converter module (default: %(default)s)")
-        s.add_argument("--installed", action="store_true",
-                       help="import the converter from the Python environment, not from --converter")
-        s.add_argument("--module", default="md2misc",
-                       help="module that exposes convert() (default: %(default)s)")
+        s.add_argument(
+            "--converter", default=str(REPO), help="folder that holds the converter module (default: %(default)s)"
+        )
+        s.add_argument(
+            "--installed",
+            action="store_true",
+            help="import the converter from the Python environment, not from --converter",
+        )
+        s.add_argument("--module", default="md2misc", help="module that exposes convert() (default: %(default)s)")
         s.set_defaults(fn=fn)
     args = p.parse_args()
     args.fn(args)

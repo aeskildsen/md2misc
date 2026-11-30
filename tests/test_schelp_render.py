@@ -5,6 +5,7 @@ if sclang is not there. The pages are rendered in one run of sclang for all fixt
 All versions of sclang must parse the output with no error and give the expected parts of the pages. Only the
 version that made the .html files must give the same whole pages.
 """
+
 import re
 
 import pytest

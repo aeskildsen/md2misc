@@ -2,6 +2,7 @@
 Markdown that has no schelp form stops the conversion: `convert_schelp` raises an error that holds the construct
 and its line, and `describe()` names the file too. Markdown that only looks like such a construct is accepted.
 """
+
 import re
 
 import pytest
@@ -25,12 +26,15 @@ def test_error_names_the_file_and_the_line():
     with pytest.raises(UnsupportedConstruct) as error:
         convert_schelp("Text.\n\n---\n")
     assert str(error.value) == "line 3: the schelp output cannot write this Markdown construct: horizontal rule"
-    assert error.value.describe("page.md") == \
-        "page.md:3: the schelp output cannot write this Markdown construct: horizontal rule"
+    assert (
+        error.value.describe("page.md")
+        == "page.md:3: the schelp output cannot write this Markdown construct: horizontal rule"
+    )
 
 
-@pytest.mark.parametrize("markdown, metadata, insertions, message", DOCUMENT_ERRORS,
-                         ids=[m for *_, m in DOCUMENT_ERRORS])
+@pytest.mark.parametrize(
+    "markdown, metadata, insertions, message", DOCUMENT_ERRORS, ids=[m for *_, m in DOCUMENT_ERRORS]
+)
 def test_document_error_stops_the_conversion(markdown, metadata, insertions, message):
     with pytest.raises((DocumentError, UnsupportedConstruct)) as error:
         convert_schelp(markdown, metadata, insertions)
