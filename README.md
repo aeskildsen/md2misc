@@ -1,6 +1,6 @@
 # md2misc
 
-`md2misc` is a Python library that converts Markdown to other text formats. It finds the elements of Markdown with regular expressions and writes them in the target syntax. It has only been tested with latin script.
+`md2misc` is a Python library that converts Markdown to other text formats. It finds the elements of Markdown with regular expressions and writes them in the target syntax. It is for projects that write their documentation in Markdown and need TeX or SuperCollider help files from it. It has only been tested with latin script.
 
 Each output format is a *backend*:
 
@@ -9,7 +9,7 @@ Each output format is a *backend*:
 | TeX | `convert` | [docs/tex.md](docs/tex.md) |
 | SuperCollider help (schelp) | `convert_schelp` | [docs/schelp.md](docs/schelp.md) |
 
-## Installation
+## Install
 
 `md2misc` needs Python 3.12 or later. It uses only the Python standard library. The citations of the schelp backend need the program [`pandoc`](https://pandoc.org) (see [docs/schelp.md](docs/schelp.md#citations)).
 
@@ -17,7 +17,7 @@ Each output format is a *backend*:
 pip install git+https://github.com/aeskildsen/md2misc
 ```
 
-## Usage
+## Use
 
 ```python
 from md2misc import convert, convert_schelp
@@ -53,18 +53,17 @@ All errors are subclasses of `md2misc.Md2miscError`:
 
 Warnings have the category `md2misc.Md2miscWarning`. Use the `warnings` module to filter them or to make them errors.
 
-Version 0.2.0 removed the `md2misc` command and the dependency on `click`.
+## Origin
+
+`md2misc` is derived from [`md2tex`](https://github.com/paulhectork/md2tex) by Paul Kervegan. The full history of `md2tex`, with the commits of both authors, is part of the git history of this repository. The TeX output is meant to stay identical to the output of `md2tex`. See `NOTICE`.
 
 ## Documentation
 
 - [docs/tex.md](docs/tex.md): the TeX backend, the supported Markdown and the rules for lists
 - [docs/schelp.md](docs/schelp.md): the schelp backend, the header, the insertion points and the constructs that stop the conversion
-- [docs/development.md](docs/development.md): how to run the tests
+- [CHANGELOG.md](CHANGELOG.md): the changes in each version
+- [DEVELOPING.md](DEVELOPING.md): for contributors
 
-## Origin
-
-`md2misc` is derived from [`md2tex`](https://github.com/paulhectork/md2tex) by Paul Kervegan. The full history of `md2tex`, with the commits of both authors, is part of the git history of this repository. The TeX output is meant to stay identical to the output of `md2tex`. See `NOTICE`.
-
-## License and credits
+## Licence
 
 Released under the GNU General Public License version 3 only (GPL-3.0-only). `md2tex` was developed by Paul Kervegan in August 2022. Later additions to `md2tex` were made by Anders Eskildsen, and `md2misc` continues from there. See `NOTICE`.

@@ -10,7 +10,8 @@ Contributions are welcome. Read the [issue and pull request rules](#issue-and-pu
 
 ## This repository
 
-- [docs/development.md](docs/development.md) tells you how to set up the environment, run the tests and make a release.
+- [DEVELOPING.md](DEVELOPING.md) tells you how to set up the environment, run the tests and make a release.
+- A pull request that changes behaviour adds its line under `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md).
 - The TeX fixtures in `tests/fixtures` are the output of `md2tex` and the reference for the TeX backend. Change them only if the TeX output is meant to change.
 
 ## Issue and pull request rules
