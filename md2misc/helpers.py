@@ -42,22 +42,24 @@ def process_list_indentation(lstext):
             ]
     """
     lsitems = []  # list of lists : [item content, indentation level]
-    firstindent = len(re.search(r"^\s*", lstext)[0])  # base indentation level
+    firstindent = len(lstext) - len(lstext.lstrip())  # base indentation level
     for item in re.split(r"\n", lstext):
-        indent = len(re.search(r"^\s*", item)[0]) - firstindent
+        indent = len(item) - len(item.lstrip()) - firstindent
         if indent < 0:
             raise IndentationException(key="firstindent", lstext=lstext)  # raise an error, print error msg, exit
         else:
-            lsitems.append([
-                re.sub(r"^\s*-\s*", "", item),  # item content
-                indent  # indentation (n° of spaces)
-            ])
+            lsitems.append(
+                [
+                    re.sub(r"^\s*-\s*", "", item),  # item content
+                    indent,  # indentation (n° of spaces)
+                ]
+            )
 
     # if there are different indentation levels,
     # - check that all levels have a common multiplier
     # - replace absolute number of spaces (li[1]) by indentation level (li[1] / mult)
     # - if an item jumps indentation level (e.g., goes from level 1 to level3), correct it
-    if len(set([li[1] for li in lsitems])) > 1:  # if there are different indentation levels
+    if len({li[1] for li in lsitems}) > 1:  # if there are different indentation levels
         mult = next((li[1] for li in lsitems if li[1] != 0), 0)  # the first indented item is the multiplier
 
         for li in lsitems:
@@ -79,11 +81,11 @@ def process_list_indentation(lstext):
 
 def get_matching_brackets(code: str):
     r"""
-    Finds and returns the substring of the input code contained by an 
+    Finds and returns the substring of the input code contained by an
     outer pair of matching opening and closing curly brackets `{...}`, assuming that any inner pairs of brackets which are opened are closed again.
-    
+
     Escaped brackets `\{` and `\}` are ignored.
-    
+
     :param code: The input string containing code with curly brackets.
     :return: The substring from the start of the input code up to and including
              the matching closing bracket.
@@ -92,10 +94,10 @@ def get_matching_brackets(code: str):
     numOpened = 0
     hasOpened = False
     for c in code:
-        if c == '{' and code[pos-1] != "\\":
+        if c == "{" and code[pos - 1] != "\\":
             numOpened += 1
             hasOpened = True
-        elif c == '}' and code[pos-1] != "\\":
+        elif c == "}" and code[pos - 1] != "\\":
             numOpened -= 1
             if numOpened == 0 and hasOpened:
                 # we found the closing bracket

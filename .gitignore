@@ -40,3 +40,9 @@ tests/book-export/
 
 ## virtual environment
 .venv/
+
+## Tailor writes this folder again on each run; this repository has no Nix tooling
+/nix/
+
+## build output
+dist/

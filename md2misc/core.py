@@ -1,8 +1,22 @@
 import importlib.resources
 
 from .backends import SchelpBackend, TeXBackend
+from .converters import (
+    MDCleaner,
+    MDCode,
+    MDFrontmatter,
+    MDHeader,
+    MDInsertion,
+    MDList,
+    MDMath,
+    MDMedia,
+    MDMethods,
+    MDQuote,
+    MDReference,
+    MDSimple,
+    MDTable,
+)
 from .errors_warnings import DocumentError
-from .converters import MDSimple, MDQuote, MDList, MDCode, MDCleaner, MDReference, MDHeader, MDFrontmatter, MDInsertion, MDMedia, MDMath, MDMethods, MDTable
 
 
 def default_template() -> str:
@@ -28,8 +42,10 @@ def convert(data, unnumbered=False, document_class="article", minted_language="t
     """
 
     if document_class not in TeXBackend.sectioning:
-        raise DocumentError(f"the document class `{document_class}` is not supported: "
-                            + "the document classes are `article` and `book`")
+        raise DocumentError(
+            f"the document class `{document_class}` is not supported: "
+            + "the document classes are `article` and `book`"
+        )
     backend = TeXBackend(unnumbered, document_class, minted_language, override_language)
     return run_pipeline(data, backend)
 
@@ -74,19 +90,19 @@ def run_pipeline(data, backend):
     backend.check_source(data)
 
     # complex replacements
-    data = MDCode.block_code(data, backend)   #  the contents of code blocks and inline code strings
+    data = MDCode.block_code(data, backend)  #  the contents of code blocks and inline code strings
     #                                            must be interpreted verbatim. therefore,
     #                                            these functions come first so that they won't be changed
     #                                            by `prepare_markdown()`
-    data = MDMethods.mark(data, backend)      #  argument tables: after code blocks, and before inline code,
+    data = MDMethods.mark(data, backend)  #  argument tables: after code blocks, and before inline code,
     #                                            because a `\|` in inline code in a cell is a `|`
-    data = MDTable.mark(data, backend)        #  the other tables, for the same reason
+    data = MDTable.mark(data, backend)  #  the other tables, for the same reason
     data = MDCode.inline_code(data, backend)
-    data = MDInsertion.apply(data, backend)   #  text of the caller is not changed, either
+    data = MDInsertion.apply(data, backend)  #  text of the caller is not changed, either
     data, mathdict = MDMath.stash_math(data, backend)
     data, codedict = MDCleaner.prepare_markdown(data, backend)  # remove code from the pipeline
-    data = MDHeader.mark(data, backend)                #  headers are located before the text is escaped
-    data = backend.escape(data)                        #  escape special chars
+    data = MDHeader.mark(data, backend)  #  headers are located before the text is escaped
+    data = backend.escape(data)  #  escape special chars
     data = MDFrontmatter.convert(data)
     data = MDMedia.image(data, backend)
     data = MDQuote.inline_quote(data, backend)

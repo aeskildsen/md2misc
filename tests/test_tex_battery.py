@@ -3,6 +3,7 @@ The TeX output has not changed: every fixture in tests/fixtures is converted and
 .tex file that md2tex wrote for it. name@variant.tex is the Markdown of name.md with the convert() arguments from
 name@variant.args. See battery.py for how the fixtures are made.
 """
+
 import json
 
 import pytest

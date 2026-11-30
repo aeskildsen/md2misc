@@ -19,6 +19,7 @@ the current converter. Look at the diff afterwards.
 
   python3 tests/schelp_fixtures.py update
 """
+
 import argparse
 import importlib
 import json
@@ -93,7 +94,7 @@ def body_of(html: str) -> str:
     return body.strip() + "\n"
 
 
-def find_sclang(path: str = None):
+def find_sclang(path: str | None = None):
     """The path of sclang, or `None`."""
     return path or os.environ.get("SCLANG") or shutil.which("sclang")
 
@@ -113,7 +114,7 @@ def fixture_version() -> str:
     return VERSION_FILE.read_text().strip()
 
 
-def render_texts(sclang: str, texts: dict, timeout: int = 180, copied: list = None) -> dict:
+def render_texts(sclang: str, texts: dict, timeout: int = 180, copied: list | None = None) -> dict:
     """
     Render schelp texts with SCDoc, in one run of sclang. `texts` maps a name (letters, digits and `-`) to a
     schelp text. A text without a header gets a test header. Return, by name, the body of the HTML page, or a
@@ -153,7 +154,10 @@ def render_texts(sclang: str, texts: dict, timeout: int = 180, copied: list = No
             + "0.exit;\n"
         )
         env = dict(
-            os.environ, HOME=str(tmp / "home"), XDG_DATA_HOME=str(data), XDG_CONFIG_HOME=str(data),
+            os.environ,
+            HOME=str(tmp / "home"),
+            XDG_DATA_HOME=str(data),
+            XDG_CONFIG_HOME=str(data),
             QT_QPA_PLATFORM="offscreen",
         )
         done = subprocess.run([sclang, str(script)], env=env, capture_output=True, text=True, timeout=timeout)
@@ -192,8 +196,11 @@ def render_all(sclang: str, timeout: int = 180) -> dict:
     fixtures with a bibliography are not rendered.
     """
     with_pandoc = find_pandoc() is not None
-    results = render_texts(sclang, {md_path.stem: convert(md_path) for md_path in fixtures()
-                                    if with_pandoc or not needs_pandoc(md_path)}, timeout)
+    results = render_texts(
+        sclang,
+        {md_path.stem: convert(md_path) for md_path in fixtures() if with_pandoc or not needs_pandoc(md_path)},
+        timeout,
+    )
     errors = [f"{name}: {result}" for name, result in results.items() if isinstance(result, RenderError)]
     if errors:
         raise RenderError("\n".join(errors))

@@ -1,10 +1,10 @@
 import re
-from itertools import chain
+from typing import cast
 
 from . import syntax, tables
-from .helpers import process_list_indentation
-from .errors_warnings import Warnings
 from .backends import Backend
+from .errors_warnings import Warnings
+from .helpers import process_list_indentation
 
 # ---------------------------------------------------------------
 # regex based conversion from markdown to other formats;
@@ -18,6 +18,7 @@ class MDSimple:
     simple substitutions: bold, italics, audio files, horizontal rules, line breaks.
     the output is written by the backend.
     """
+
     bold_regex = syntax.BOLD
     italic_regex = syntax.ITALIC
     audio_regex = syntax.AUDIO
@@ -50,6 +51,7 @@ class MDHeader:
     - mark(): replace the `#` characters of each header by a marker that holds the header level
     - convert(): replace the marked headers by the output of the backend
     """
+
     marker = "\x00{}\x00"
     marker_regex = r"\x00(\d+)\x00"
 
@@ -63,11 +65,7 @@ class MDHeader:
         :return: the text with marked headers
         """
         # a `>` is replaced by a space by the block quote step, thus a header can follow it
-        return re.sub(
-            backend.heading_regex,
-            lambda m: m[1] + MDHeader.marker.format(len(m[2])),
-            string, flags=re.M
-        )
+        return re.sub(backend.heading_regex, lambda m: m[1] + MDHeader.marker.format(len(m[2])), string, flags=re.M)
 
     @staticmethod
     def convert(string: str, backend: Backend):
@@ -82,15 +80,14 @@ class MDHeader:
         # one pass per header level, from the first level up. the last pass takes all
         # remaining levels. a later pass removes the blank lines that an earlier pass left
         for group in range(1, backend.heading_groups + 1):
-            def write_heading(m):
+
+            def write_heading(m, group=group):
                 level = int(m[1])
                 if level == group or (group == backend.heading_groups and level > group):
                     return backend.heading(level, m[2])
                 return m[0]  # a header of another pass
-            string = re.sub(
-                r"^\s*" + MDHeader.marker_regex + r" *(.*?)$",
-                write_heading, string, flags=re.M
-            )
+
+            string = re.sub(r"^\s*" + MDHeader.marker_regex + r" *(.*?)$", write_heading, string, flags=re.M)
         string = re.sub(MDHeader.marker_regex, lambda m: backend.escape("#" * int(m[1])), string)
         return string
 
@@ -104,6 +101,7 @@ class MDQuote:
     block_quote(): replace multiline markdown quotes (">") into quotes of the output format
     inline_quote(): transform markdown quotes (`"`, `'`) into quotes of the output format
     """
+
     @staticmethod
     def block_quote(string: str, backend: Backend):
         r"""
@@ -114,11 +112,7 @@ class MDQuote:
         :param backend: the output format
         :return: the updated string representation of a markdown file
         """
-        string = re.sub(
-            backend.block_quote_regex,
-            lambda m: backend.block_quote(m[1]),
-            string, flags=re.M
-        )
+        string = re.sub(backend.block_quote_regex, lambda m: backend.block_quote(m[1]), string, flags=re.M)
         return backend.remove_quote_marks(string)
 
     @staticmethod
@@ -149,6 +143,7 @@ class MDList:
     ordered_l(): create ordered lists from md numbered lists
     definition_l(): create definition lists from md definition lists
     """
+
     @staticmethod
     def unordered_l(string: str, backend: Backend):
         """
@@ -195,7 +190,7 @@ class MDList:
             string = string.replace("@@LISTTOKEN@@", backend.ordered_list(lsitems))
 
         return string
-    
+
     @staticmethod
     def definition_l(string: str, backend: Backend):
         """
@@ -224,9 +219,9 @@ class MDList:
 
         if current_list:
             lists.append(current_list)
-        
+
         for ls in lists:
-            ls_block = ''.join([l[0] for l in ls])
+            ls_block = "".join([item[0] for item in ls])
 
             entries = []  # list of (term, definition)
             for item in ls:
@@ -250,6 +245,7 @@ class MDCode:
     block_code(): create a code block of the output format from a md block of code
     inline_code(): create inline code of the output format from inline md code
     """
+
     @staticmethod
     def inline_code(string: str, backend: Backend):
         """
@@ -259,19 +255,19 @@ class MDCode:
         :param backend: the output format
         :return: the updated string representation
         """
-        
+
         matches = re.finditer(syntax.INLINE_CODE, string)
         for m in matches:
             code = m[0]
             string = string.replace(code, backend.inline_code(m[1]))
-        
+
         return string
 
     @staticmethod
     def block_code(string: str, backend: Backend):
         """
         translate a markdown block of code into a code block of the output format.
-        
+
         the function tries to match a md block code "```...```". if the
         block of code is matched, the code body is given to the backend.
 
@@ -291,21 +287,23 @@ class MDCode:
             string = string.replace(code, "@@BLOCKCODETOKEN@@")  # to reinject code to string later
 
             # extract info string
-            info_string = re.search(r"```([^\n]*)$", code, flags=re.M)[0].replace("```", "").strip()  # ugly but works
+            fence = re.search(r"```([^\n]*)$", code, flags=re.M)
+            assert fence is not None  # a code block starts with a fence line
+            info_string = fence[0].replace("```", "").strip()  # ugly but works
 
             # extract code body
             code_body = re.sub(r"```.*?\n((.|\n)+?)```", r"\1", code, flags=re.M)
 
             if backend.strip_quote_marks_in_code:
                 # a code block in a block quote: each line of the code starts with the quote marks of the fence line
-                prefix = source[source.rfind("\n", 0, m.start()) + 1:m.start()]
+                prefix = source[source.rfind("\n", 0, m.start()) + 1 : m.start()]
                 if re.fullmatch(r"[ \t]*(>[ \t]*)+", prefix):
                     depth = prefix.count(">")
-                    code_body = re.sub(r"^[ \t]*(?:>[ \t]?){1,%d}" % depth, "", code_body, flags=re.M)
+                    code_body = re.sub(rf"^[ \t]*(?:>[ \t]?){{1,{depth}}}", "", code_body, flags=re.M)
 
             # assume language is the first word in the info string
             # cf. https://spec.commonmark.org/0.31.2/#fenced-code-blocks
-            lang_info = re.search(r'^([0-9A-Za-z_-]+) *', info_string)
+            lang_info = re.search(r"^([0-9A-Za-z_-]+) *", info_string)
             language = lang_info[1] if lang_info else None
 
             # titles specified like title="A nice code block" in the info string
@@ -325,13 +323,14 @@ class MDCode:
 class MDReference:
     r"""
     substitutions for references inside a markdown document.
-    
+
     contains
     --------
     footnote(): replace markdown footnotes (`[\^\d+]`) into footnotes of the output format
     hyperlink(): replace markdown hyperlinks into hyperlinks of the output format
     citation(): replace pandoc-style references `[@doe1979]` into citations of the output format
     """
+
     @staticmethod
     def footnote(string: str, backend: Backend):
         r"""
@@ -356,36 +355,36 @@ class MDReference:
         caret = re.escape(backend.escape("^"))
         fnote_pointers = re.finditer(r"\[" + caret + r"\d+\](?![ \t]*:)", string, flags=re.M)
         for match in fnote_pointers:
-            try:
-                pointer = match[0]  # extract the footnote pointer (the pointer to the actual footnote)
-                fnote_num = re.search(r"\d+", pointer)[0]  # extract the footnote n°
-                fnote_text = re.search(
-                    r"^(\[" + caret + fnote_num + r"\]:) *(.+\n?)",
-                    string, flags=re.M
-                )  # match the proper footnote (with the good fnote_num)
-                # remove the pointer + normalize space
-                note = re.sub(r"\s+", " ", fnote_text[0].replace(fnote_text[1], "")).strip()
-
-                if not re.search(r"^\s*$", note):  # if the note isn't empty; else, delete it
-                    note = backend.footnote(note)
-                    string = string.replace(fnote_text[0], "")  # delete the markdown footnote
-                    string = string.replace(pointer, note)  # add the footnote to string
-                else:
-                    # delete the footnote body and pointers
-                    string = string.replace(pointer, "")
-                    string = string.replace(fnote_text[0], "")
-
-            except TypeError:
+            pointer = match[0]  # extract the footnote pointer (the pointer to the actual footnote)
+            number = re.search(r"\d+", pointer)
+            assert number is not None  # a pointer has digits
+            fnote_num = number[0]  # extract the footnote n°
+            fnote_text = re.search(
+                r"^(\[" + caret + fnote_num + r"\]:) *(.+\n?)", string, flags=re.M
+            )  # match the proper footnote (with the good fnote_num)
+            if fnote_text is None:
                 # a footnote pointer may point to nothing; conversely, a footnote
                 # may to have a ref in the body. in that case, pass now and delete every loose
                 # footnote part right after
-                pass
+                continue
+            # remove the pointer + normalize space
+            note = re.sub(r"\s+", " ", fnote_text[0].replace(fnote_text[1], "")).strip()
+
+            if not re.search(r"^\s*$", note):  # if the note isn't empty; else, delete it
+                note = backend.footnote(note)
+                string = string.replace(fnote_text[0], "")  # delete the markdown footnote
+                string = string.replace(pointer, note)  # add the footnote to string
+            else:
+                # delete the footnote body and pointers
+                string = string.replace(pointer, "")
+                string = string.replace(fnote_text[0], "")
+
         # delete all loose footnote strings
         string = re.sub(r"\[" + caret + r"\d+\](?![ \t]*:)", "", string, flags=re.M)
         string = re.sub(r"(\[" + caret + r"\d+\]:)(.+\n?)*", "", string, flags=re.M)
 
         return string
-    
+
     @staticmethod
     def hyperlink(string: str, backend: Backend):
         r"""
@@ -400,7 +399,7 @@ class MDReference:
             if link[2].startswith("http"):
                 # External URL
                 string = string.replace(link[0], backend.link(link[2], link[1]))
-            else: # We are dealing with some other link, likely to another internal document
+            else:  # We are dealing with some other link, likely to another internal document
                 written = backend.internal_link(link[2], link[1])
                 if written is not None:
                     string = string.replace(link[0], written)
@@ -412,7 +411,7 @@ class MDReference:
                 Warnings("link_type_not_supported", link[2])
 
         return string
-    
+
     @staticmethod
     def citation(string: str, backend: Backend):
         r"""
@@ -422,12 +421,12 @@ class MDReference:
 
         pandoc citation syntax spec: https://pandoc.org/chunkedhtml-demo/8.20-citation-syntax.html
         biblatex docs: https://ctan.org/pkg/biblatex
-        
+
         Input syntax:
         - Citation form: [citationkey, locator]
         - Citation key: `@doe1999` (`-@doe1999` will omit author name with the \parencite* command)
         - Locator syntax: `p. 30`, `30`, `pp. 30-35`, `30-35` are the only valid forms
-        
+
         Conversion examples:
         - [@doe1999] -> \parencite{doe1999}
         - [-@doe1999] -> \parencite*{doe1999}
@@ -436,7 +435,7 @@ class MDReference:
         - [@doe1999, 30-35] -> \parencite[pp. 30-35]{doe1999}
         - [@doe1999, pp. 30-35] -> \parencite[pp. 30-35]{doe1999}
         - [@doe1999; @smith] -> \parencites{doe1999, smith}
-        
+
         Limitations:
         - Prefix or suffix not supported currently
         - Multiple sources in same citation are only supported in the basic form `[@doe1999; @smith2000]`, i.e. without locator or pre-/suffix
@@ -454,24 +453,28 @@ class MDReference:
         # Use negative lookahead so we don't match links or images
         ref_strings = re.finditer(syntax.CITATION, string, re.M)
         for ref_string in ref_strings:
-            if ';' in ref_string[1]:
+            if ";" in ref_string[1]:
                 # multiple references in one citation
                 # -> simple mode
-                keys = ref_string[1].replace(';', ',').replace('@', '')
+                keys = ref_string[1].replace(";", ",").replace("@", "")
                 citation_text = backend.citations(keys)
             else:
                 # only one citation, so we split into citation key and locator
-                ref_components = re.match(r"(-?@[^, ]+)(, (?:p\. )?(\d+\b(?!-))|, (?:pp\. )?(\d+-\d+))?", ref_string[1])
+                # a citation of another form, such as `[@ doe]`, has no match and stops with a TypeError
+                ref_components = cast(
+                    "re.Match[str]",
+                    re.match(r"(-?@[^, ]+)(, (?:p\. )?(\d+\b(?!-))|, (?:pp\. )?(\d+-\d+))?", ref_string[1]),
+                )
                 citation_key = ref_components[1]
                 locator = ref_components[3] or ref_components[4]
-                omit_author = citation_key.startswith('-')
+                omit_author = citation_key.startswith("-")
                 citation_text = backend.citation(
                     citation_key[2:] if omit_author else citation_key[1:],
                     locator,
                     is_range=not ref_components[3],
-                    omit_author=omit_author
+                    omit_author=omit_author,
                 )
-        
+
             string = string.replace(ref_string[0], citation_text)
 
         return string
@@ -487,6 +490,7 @@ class MDCleaner:
                         from the rest of the pipeline
     clean_output(): clean the text created and reinsert code substrings at the end of the pipeline
     """
+
     @staticmethod
     def prepare_markdown(string: str, backend: Backend):
         """
@@ -513,8 +517,8 @@ class MDCleaner:
         # the code is replaced in `string` with a special token
         string, codedict = backend.stash_code(string)
 
-        string = string.replace("{==", "") # begin highlight (removed)
-        string = string.replace("==}", "") # end highlight (removed)
+        string = string.replace("{==", "")  # begin highlight (removed)
+        string = string.replace("==}", "")  # end highlight (removed)
 
         return string, codedict
 
@@ -547,7 +551,7 @@ class MDFrontmatter:
     """
     remove Markdown file frontmatter written in YAML format
     """
-    
+
     @staticmethod
     def convert(string: str):
         """
@@ -555,7 +559,7 @@ class MDFrontmatter:
         :param string: the string rpr of the markdown file to convert
         :return: string with the conversion performed
         """
-        
+
         flags = re.MULTILINE | re.DOTALL
         string = re.sub(r"^---.*---", "", string, flags=flags)
 
@@ -566,7 +570,7 @@ class MDMedia:
     """
     Convert embedded media (currently only images)
     """
-    
+
     @staticmethod
     def image(string: str, backend: Backend):
         r"""
@@ -582,7 +586,7 @@ class MDMedia:
         :param backend: the output format
         :return: string with the conversion performed
         """
-        default_width = "85" # percent
+        default_width = "85"  # percent
 
         # this regex looks a little weird, but we need to match the escaped chars introduced earlier...
         open_brace = re.escape(backend.escape("{"))
@@ -590,12 +594,13 @@ class MDMedia:
         percent = re.escape(backend.escape("%"))
         images = re.finditer(
             syntax.IMAGE + r"(?:" + open_brace + r".*?width=\"(\d+)" + percent + r"\".*?" + close_brace + r")?",
-            string, re.M
+            string,
+            re.M,
         )
         for match in images:
             width = match[3] if match[3] else default_width
             string = string.replace(match[0], backend.image(match[1], match[2], width))
-        
+
         return string
 
 
@@ -655,6 +660,7 @@ class MDInsertion:
     insertion points: a line with an HTML comment, like `<!-- md2misc: classmethods -->`, marks a place
     where the caller of the conversion can put text. the comment is not shown by Markdown viewers.
     """
+
     placeholder = syntax.INSERTION
 
     @staticmethod
@@ -681,6 +687,7 @@ class MDMethods:
     `convert()` writes the tags after the other steps. the marker lines start with a control character, so that
     no other step takes a cell text for a list, a quote or a heading.
     """
+
     marker = "\x02"
     separator = "\x03"  # between the text of an argument and the values of the other columns
     level_2_regex = r"^##(?!#)[ \t]+(.*?)[ \t]*$"
@@ -692,13 +699,20 @@ class MDMethods:
         """
         header = [tables.unescape(cell) for cell in tables.split_row(lines[number])]
         out = []
-        for row in lines[number + 2:end]:
+        for row in lines[number + 2 : end]:
             cells = [tables.unescape(cell) for cell in tables.split_row(row)]
             cells += [""] * (len(header) - len(cells))
             name = cells[0].strip("`")
             others = [f"{header[i]}: {cells[i]}" for i in range(1, len(header) - 1) if cells[i]]
-            out.append(MDMethods.marker + "ARGUMENT" + MDMethods.marker + name + MDMethods.marker + cells[-1]
-                       + "".join(MDMethods.separator + other for other in others))
+            out.append(
+                MDMethods.marker
+                + "ARGUMENT"
+                + MDMethods.marker
+                + name
+                + MDMethods.marker
+                + cells[-1]
+                + "".join(MDMethods.separator + other for other in others)
+            )
         return out
 
     @staticmethod
@@ -740,10 +754,13 @@ class MDMethods:
                 out += [""] + "\n\n".join(MDMethods._arguments(lines, number, end)).split("\n") + [""]
                 number = end
                 continue
-            elif (in_method and not in_discussion and line.startswith(backend.returns_mark)
-                  and (number == 0 or not lines[number - 1].strip())):
-                line = (MDMethods.marker + "RETURNS" + MDMethods.marker
-                        + line[len(backend.returns_mark):].strip())
+            elif (
+                in_method
+                and not in_discussion
+                and line.startswith(backend.returns_mark)
+                and (number == 0 or not lines[number - 1].strip())
+            ):
+                line = MDMethods.marker + "RETURNS" + MDMethods.marker + line[len(backend.returns_mark) :].strip()
             out.append(line)
             number += 1
         return "\n".join(out)
@@ -771,6 +788,7 @@ class MDTable:
     `convert()` gives the rows to the backend after the other steps. a marker line starts with a control
     character, so that no other step takes a cell text for a list, a quote or a heading.
     """
+
     marker = "\x04"
     separator = "\x05"  # between the cells of a row
     start = marker + "TABLE"
@@ -816,12 +834,13 @@ class MDTable:
             return string
 
         def write(match):
-            header, rows = None, []
+            header: list = []
+            rows = []
             for line in match[1].split("\n"):
                 if line.startswith(MDTable.header):
-                    header = line[len(MDTable.header):].split(MDTable.separator)
+                    header = line[len(MDTable.header) :].split(MDTable.separator)
                 elif line.startswith(MDTable.row):
-                    rows.append(line[len(MDTable.row):].split(MDTable.separator))
+                    rows.append(line[len(MDTable.row) :].split(MDTable.separator))
             return backend.table(header, rows)
 
         return re.sub(re.escape(MDTable.start) + r"\n(.*?)\n" + re.escape(MDTable.end), write, string, flags=re.S)

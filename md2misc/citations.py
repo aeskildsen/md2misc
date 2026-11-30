@@ -6,6 +6,7 @@ rest of the text itself.
 the output of Pandoc is its JSON form (the document tree), so that the text of a citation does not need to be
 read as Markdown again.
 """
+
 import json
 import os
 import shutil
@@ -25,8 +26,10 @@ def find_pandoc() -> str:
     """
     path = os.environ.get("PANDOC") or shutil.which("pandoc")
     if not path:
-        raise DocumentError("citations need the program `pandoc`: put it on the PATH, or set the environment "
-                            "variable PANDOC to its path")
+        raise DocumentError(
+            "citations need the program `pandoc`: put it on the PATH, or set the environment "
+            "variable PANDOC to its path"
+        )
     return path
 
 
@@ -45,8 +48,9 @@ def process(citations: list, bibliography) -> tuple:
     source = "".join(citation + "\n\n" for citation in citations) + "::: {#refs}\n:::\n"
     pandoc = find_pandoc()
     try:
-        done = subprocess.run([pandoc, *PANDOC_ARGUMENTS, "--bibliography", str(path)],
-                              input=source, capture_output=True, text=True)
+        done = subprocess.run(
+            [pandoc, *PANDOC_ARGUMENTS, "--bibliography", str(path)], input=source, capture_output=True, text=True
+        )
     except OSError as error:
         raise DocumentError(f"md2misc could not run pandoc (`{pandoc}`): {error}") from error
     if done.returncode != 0:

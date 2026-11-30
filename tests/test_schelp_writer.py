@@ -2,6 +2,7 @@
 The writers of the schelp backend stop at the constructs that have no schelp form, too, if the check of the
 Markdown source does not find them first. The error has no line then.
 """
+
 import pytest
 
 from md2misc import convert_schelp
