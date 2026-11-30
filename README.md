@@ -55,7 +55,7 @@ Warnings have the category `md2misc.Md2miscWarning`. Use the `warnings` module t
 
 ## Origin
 
-`md2misc` is derived from [`md2tex`](https://github.com/paulhectork/md2tex) by Paul Kervegan. The full history of `md2tex`, with the commits of both authors, is part of the git history of this repository. The TeX output is meant to stay identical to the output of `md2tex`. See `NOTICE`.
+`md2misc` is derived from [`md2tex`](https://github.com/paulhectork/md2tex) by Paul Kervegan. The full history of `md2tex`, with the commits of both authors, is part of the git history of this repository. The TeX output is meant to stay identical to the output of `md2tex`, except where `md2tex` is wrong (see [docs/design.md](docs/design.md#behaviour-kept-from-md2tex)). See `NOTICE`.
 
 ## Documentation
 

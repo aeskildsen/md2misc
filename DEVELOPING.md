@@ -74,6 +74,9 @@ The tests of the citations run `pandoc`. They are skipped if `pandoc` is not on 
 - `tests/test_schelp_tables.py`: the tables outside the methods sections.
 - `tests/test_schelp_citations.py`: the citations, with the bibliography `tests/schelp/citations.bib`.
 - `tests/test_tables.py`: the rows of a pipe table (`md2misc/tables.py`): which lines are a table, the cells and the end of the table. The expected values are those of cmark-gfm, the GFM parser of GitHub, where a comment does not say otherwise.
+- `tests/test_tex_citations.py`: the citations in the TeX output: the locators, more than one source, the keys and the badly formed citations.
+- `tests/test_tex_escapes.py`: the characters of the text that have a special meaning in TeX.
+- `tests/test_lists.py`: the lists at the end of a text, in both outputs.
 - `tests/test_tex_library.py`: the arguments of `convert`, the default template, the warnings and the errors of the TeX backend, and that the package needs only the standard library.
 
 ### Fixture tools

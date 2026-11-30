@@ -7,7 +7,11 @@
 
 ## Behaviour kept from md2tex
 
-The TeX output stays the same as the output of md2tex. Thus `TeXBackend.remove_quote_marks()` turns every `>` into a space, so a `<br>` tag is never found. One known difference exists: a `#` followed at once by an escaped character (`#_x`) is a heading in md2misc, and text in md2tex.
+The TeX output stays the same as the output of md2tex. Thus `TeXBackend.remove_quote_marks()` turns every `>` into a space, so a `<br>` tag is never found. The known differences are:
+
+- A `#` followed at once by an escaped character (`#_x`) is a heading in md2misc, and text in md2tex.
+- Citations: md2tex drops the parts of a citation that it does not read, and writes a locator in a citation of more than one source as a key. md2misc writes these parts, or stops the conversion (see [tex.md](tex.md#citations)).
+- md2tex writes a `$` that is not part of math as `\\\&`, writes a citation key with `_`, `&` or `$` with a TeX escape, and needs a final newline to find the last lines of an unordered list.
 
 ## Constructs without a schelp form
 

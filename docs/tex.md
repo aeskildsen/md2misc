@@ -7,7 +7,7 @@ tex = convert(markdown, unnumbered=False, document_class="article",
               minted_language="text", override_language=False)
 ```
 
-`convert` returns the body of a TeX document. The output is the same as the output of `md2tex`.
+`convert` returns the body of a TeX document. The output is the same as the output of `md2tex`, except for some [citations](#citations) and for headings such as `#_x` (see [design.md](design.md#behaviour-kept-from-md2tex)).
 
 | Argument | Meaning |
 |---|---|
@@ -45,9 +45,31 @@ Code blocks use the [`minted`](http://tug.ctan.org/macros/latex/contrib/minted/m
 - Inline quotes
 - Footnotes. A reference with no note, and a note with no reference, are deleted.
 - Math, with `$x$` and `$$` blocks
-- Citations in the style of Pandoc. The support is basic.
+- Citations in the style of Pandoc (see [Citations](#citations))
 
 Not supported: tables, strikethrough, emojis, task lists. A text block inside a list item is taken as a continuation of the item.
+
+## Citations
+
+A citation becomes a `\parencite` command of `biblatex`.
+
+| Markdown | TeX |
+|---|---|
+| `[@doe1999]` | `\parencite{doe1999}` |
+| `[-@doe1999]` (without the author name) | `\parencite*{doe1999}` |
+| `[@doe1999, 30]`, `[@doe1999, p. 30]` | `\parencite[p. 30]{doe1999}` |
+| `[@doe1999, 30-35]`, `[@doe1999, pp. 30-35]` | `\parencite[pp. 30-35]{doe1999}` |
+| `[@doe1999, p. 30, emphasis added]` | `\parencite[p. 30, emphasis added]{doe1999}` |
+| `[@doe1999, chap. 2]` | `\parencite[chap. 2]{doe1999}` |
+| `[@doe1999; @smith2000]` | `\parencites{doe1999, smith2000}` |
+| `[@doe1999, 30; @smith2000]` | `\parencites[p. 30]{doe1999}{smith2000}` |
+
+- A locator of pages is a number or a range (with `-`, `--` or an en dash), with or without `p.` or `pp.`. `md2misc` writes `p.` for one page and `pp.` for a range.
+- All other locators are written as they are.
+- A key can have `_`, `&` and `$`. `biblatex` does not accept `#` or `%` in a key.
+- In a citation of more than one source, the author name cannot be omitted. `md2misc` ignores the `-` and gives a warning.
+- A prefix is not supported. `[see @doe1999]` stays as text.
+- A badly formed citation, such as `[@ doe1999]`, `[@doe1999 p. 3]` or `[@doe1999; see @smith2000]`, stops the conversion with `ParsingException`.
 
 ## What gives a bad output
 

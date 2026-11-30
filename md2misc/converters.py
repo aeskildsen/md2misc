@@ -1,9 +1,8 @@
 import re
-from typing import cast
 
 from . import syntax, tables
-from .backends import Backend
-from .errors_warnings import Warnings
+from .backends import Backend, CitationSource
+from .errors_warnings import ParsingException, Warnings
 from .helpers import process_list_indentation
 
 # ---------------------------------------------------------------
@@ -152,7 +151,8 @@ class MDList:
         :param backend: the output format
         :return: the updated string representation of a markdown file
         """
-        lists = re.finditer(r"((^[ \t]*?-(?!-{2,}).*?\n)+(.+\n)*)+", string, flags=re.MULTILINE)
+        # the last line of the text can be a line of the list, with or without a newline
+        lists = re.finditer(r"((^[ \t]*?-(?!-{2,}).*?(?:\n|\Z))+(.+(?:\n|\Z))*)+", string, flags=re.MULTILINE)
         for ls in lists:
             # prepare list building
             lstext = ls[0]  # extract list text
@@ -412,6 +412,30 @@ class MDReference:
 
         return string
 
+    # a source in a citation: `@key`, with an optional locator after a comma. `-@key` omits the author name
+    source_regex = r"\s*(-?)@([^\s,;@\]]+)\s*(?:,(.*))?"
+
+    # a locator that is a page or a range of pages, with or without `p.` or `pp.`, and optional text after a
+    # comma. a comma and a number make a list of pages, which is not of this form
+    page_locator_regex = r"(?:pp?\.\s*)?(\d+(?:\s*(?:-+|\u2013)\s*\d+)?)(\s*,\s*[^\d\s].*)?"
+
+    @staticmethod
+    def _source(item: str, citation: str) -> CitationSource:
+        """
+        read one source of a citation. `citation` is the whole citation, for the error message.
+        """
+        parts = re.fullmatch(MDReference.source_regex, item, flags=re.S)
+        if not parts:
+            raise ParsingException(
+                f"badly formed citation `{citation}` (the forms are `[@key]`, `[@key, p. 30]` and `[@key; @other]`)"
+            )
+        locator = " ".join((parts[3] or "").split())
+        pages = re.fullmatch(MDReference.page_locator_regex, locator)
+        if not pages:
+            return CitationSource(parts[2], None, False, parts[1] == "-", locator)
+        numbers = re.sub(r"\s+", "", pages[1])
+        return CitationSource(parts[2], numbers, not numbers.isdigit(), parts[1] == "-", pages[2] or "")
+
     @staticmethod
     def citation(string: str, backend: Backend):
         r"""
@@ -423,22 +447,24 @@ class MDReference:
         biblatex docs: https://ctan.org/pkg/biblatex
 
         Input syntax:
-        - Citation form: [citationkey, locator]
-        - Citation key: `@doe1999` (`-@doe1999` will omit author name with the \parencite* command)
-        - Locator syntax: `p. 30`, `30`, `pp. 30-35`, `30-35` are the only valid forms
+        - Citation form: `[@key, locator]`, or more sources separated by `;`
+        - Citation key: `@doe1999` (`-@doe1999` omits the author name with the \parencite* command)
+        - Locator: pages (see `page_locator_regex`), or any other text, which is written as it is
 
         Conversion examples:
         - [@doe1999] -> \parencite{doe1999}
         - [-@doe1999] -> \parencite*{doe1999}
         - [@doe1999, 30] -> \parencite[p. 30]{doe1999}
-        - [@doe1999, p. 30] -> \parencite[p. 30]{doe1999}
-        - [@doe1999, 30-35] -> \parencite[pp. 30-35]{doe1999}
-        - [@doe1999, pp. 30-35] -> \parencite[pp. 30-35]{doe1999}
+        - [@doe1999, p.30-35] -> \parencite[pp. 30-35]{doe1999}
+        - [@doe1999, p. 30, emphasis added] -> \parencite[p. 30, emphasis added]{doe1999}
+        - [@doe1999, chap. 2] -> \parencite[chap. 2]{doe1999}
         - [@doe1999; @smith] -> \parencites{doe1999, smith}
+        - [@doe1999, 30; @smith] -> \parencites[p. 30]{doe1999}{smith}
 
         Limitations:
-        - Prefix or suffix not supported currently
-        - Multiple sources in same citation are only supported in the basic form `[@doe1999; @smith2000]`, i.e. without locator or pre-/suffix
+        - A prefix (`[see @doe1999]`) is not supported: before the first key, the text stays as it is; before a
+          later key, the conversion stops.
+        - The author name cannot be omitted in a citation of more than one source: `-` is ignored, with a warning.
 
         :param string: the string representation of a markdown file
         :param backend: the output format
@@ -453,27 +479,17 @@ class MDReference:
         # Use negative lookahead so we don't match links or images
         ref_strings = re.finditer(syntax.CITATION, string, re.M)
         for ref_string in ref_strings:
-            if ";" in ref_string[1]:
-                # multiple references in one citation
-                # -> simple mode
-                keys = ref_string[1].replace(";", ",").replace("@", "")
-                citation_text = backend.citations(keys)
+            sources = [MDReference._source(item, ref_string[0]) for item in ref_string[1].split(";")]
+            if len(sources) == 1:
+                citation_text = backend.citation(*sources[0])
             else:
-                # only one citation, so we split into citation key and locator
-                # a citation of another form, such as `[@ doe]`, has no match and stops with a TypeError
-                ref_components = cast(
-                    "re.Match[str]",
-                    re.match(r"(-?@[^, ]+)(, (?:p\. )?(\d+\b(?!-))|, (?:pp\. )?(\d+-\d+))?", ref_string[1]),
-                )
-                citation_key = ref_components[1]
-                locator = ref_components[3] or ref_components[4]
-                omit_author = citation_key.startswith("-")
-                citation_text = backend.citation(
-                    citation_key[2:] if omit_author else citation_key[1:],
-                    locator,
-                    is_range=not ref_components[3],
-                    omit_author=omit_author,
-                )
+                if any(source.omit_author for source in sources):
+                    Warnings("citation_author_not_omitted", ref_string[0])
+                if any(source.locator or source.suffix for source in sources):
+                    citation_text = backend.qualified_citations(sources)
+                else:
+                    # sources without locators: the form of md2tex
+                    citation_text = backend.citations(re.sub(r"-?@", "", ref_string[1].replace(";", ",")))
 
             string = string.replace(ref_string[0], citation_text)
 

@@ -1,5 +1,19 @@
+from typing import NamedTuple
+
 from .. import syntax
 from ..errors_warnings import UnsupportedConstruct
+
+
+class CitationSource(NamedTuple):
+    """
+    one source of a citation, as the arguments of `Backend.citation()`.
+    """
+
+    key: str
+    locator: str | None
+    is_range: bool
+    omit_author: bool
+    suffix: str
 
 
 class Backend:
@@ -198,16 +212,32 @@ class Backend:
         """
         self.unsupported("footnote")
 
-    def citation(self, key: str, locator: str | None = None, is_range: bool = False, omit_author: bool = False) -> str:
+    def citation(
+        self,
+        key: str,
+        locator: str | None = None,
+        is_range: bool = False,
+        omit_author: bool = False,
+        suffix: str = "",
+    ) -> str:
         """
         write a citation of one source. `locator` is a page number, or a range of pages if
-        `is_range` is true. `omit_author` is true if the author must not be named.
+        `is_range` is true. `omit_author` is true if the author must not be named. `suffix` is
+        text that follows the pages (it then starts with a comma), or the whole locator if it is
+        not of pages (`locator` is then `None`). it is escaped.
         """
         self.unsupported("citation")
 
     def citations(self, keys: str) -> str:
         """
-        write a citation of several sources. `keys` is the keys of the sources, separated by commas.
+        write a citation of several sources with no locators. `keys` is the keys of the sources, separated by commas.
+        """
+        self.unsupported("citation")
+
+    def qualified_citations(self, sources: list[CitationSource]) -> str:
+        """
+        write a citation of several sources of which one or more have a locator or a suffix. a format that
+        cannot omit an author here ignores `omit_author`.
         """
         self.unsupported("citation")
 
