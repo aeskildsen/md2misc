@@ -4,7 +4,7 @@ build-backend = "uv_build"
 
 [project]
 name = "md2misc"
-version = "0.4.0"
+version = "0.5.0"
 description = "A Python library that converts Markdown to TeX and to SuperCollider help (schelp)"
 readme = "README.md"
 license = "GPL-3.0-only"
