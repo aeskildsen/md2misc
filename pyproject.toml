@@ -1,6 +1,6 @@
 [build-system]
-requires = ["setuptools>=77"]
-build-backend = "setuptools.build_meta"
+requires = ["uv_build>=0.13.9,<0.14"]
+build-backend = "uv_build"
 
 [project]
 name = "md2misc"
@@ -17,8 +17,8 @@ requires-python = ">=3.12"
 dependencies = []
 
 [project.optional-dependencies]
-# the test suite. the SCDoc tests also need sclang (SuperCollider); they are skipped without it
-test = ["pytest"]
+# the test suite and the checks. the SCDoc tests also need sclang (SuperCollider); they are skipped without it
+test = ["pytest", "ruff", "basedpyright"]
 # `tests/battery.py build`, which makes the TeX fixtures again
 battery = ["pyyaml", "pathvalidate"]
 
@@ -26,11 +26,12 @@ battery = ["pyyaml", "pathvalidate"]
 Homepage = "https://github.com/aeskildsen/md2misc"
 "Derived from" = "https://github.com/paulhectork/md2tex"
 
-[tool.setuptools]
-packages = ["md2misc", "md2misc.backends"]
-
-[tool.setuptools.package-data]
-md2misc = ["templates/*.tex"]
+[tool.uv.build-backend]
+# the package is in the root of the repository, not in src/
+module-root = ""
+# The sdist has the complete test setup: the tests, their helper modules and the fixtures.
+# tests/fixtures/ATTRIBUTION.md gives the licence of the fixtures.
+source-include = ["tests/**"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -1,5 +1,19 @@
 # Development
 
+## Recipes
+
+The [`just`](https://just.systems) recipes run the common tasks. Activate the virtual environment, or keep it in `.venv`.
+
+| Recipe | What it runs |
+|---|---|
+| `just check` | `just test` |
+| `just test` | all tests (`pytest`) |
+| `just lint` | `actionlint` |
+| `just build` | the wheel and the sdist, in `dist/` (needs [`uv`](https://docs.astral.sh/uv/)) |
+| `just release X.Y.Z` | makes the release tag (see [Releases](#releases)) |
+
+Changes to `main` go through a pull request.
+
 ## Tests
 
 The tests use pytest. In a virtual environment, from a checkout of this repository:
@@ -43,7 +57,7 @@ GitHub Actions (`.github/workflows/tests.yml`) runs all tests against the instal
 
 A release is an annotated git tag `vX.Y.Z` on `main`. Other projects pin md2misc to a tag (for example as a git submodule), so do not move or delete a tag after it is pushed.
 
-1. Set `version` in `pyproject.toml` to the new version, in the same commit as the last change of the release or in a commit of its own.
+1. Set `version` in `pyproject.toml` to the new version, in the pull request of the last change of the release or in a pull request of its own.
 2. Make sure that GitHub Actions passes on that commit of `main`. GitHub Actions runs the SCDoc tests too, so SuperCollider is not necessary on your computer.
-3. Tag that commit: `git tag -a vX.Y.Z -m "md2misc X.Y.Z"`. The tag and the version in `pyproject.toml` must agree.
+3. Check out that commit and tag it: `just release X.Y.Z`. The tag and the version in `pyproject.toml` must agree.
 4. Push the tag: `git push origin vX.Y.Z`. A GitHub release for the tag is optional.
