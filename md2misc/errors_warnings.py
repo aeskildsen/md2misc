@@ -1,6 +1,5 @@
 import warnings
 
-
 # -------------------------------------------------------
 # custom error and warnings classes to display custom
 # messages
@@ -33,7 +32,7 @@ class UnsupportedConstruct(Md2miscError):
     known. `describe(source)` gives the message with the name of the Markdown file.
     """
 
-    def __init__(self, backend: str, construct: str, line: int = None):
+    def __init__(self, backend: str, construct: str, line: int | None = None):
         """
         :param backend: the name of the output format
         :param construct: the name of the Markdown construct, for example `block quote`
@@ -44,7 +43,7 @@ class UnsupportedConstruct(Md2miscError):
         self.line = line
         super().__init__(self.describe())
 
-    def describe(self, source: str = None) -> str:
+    def describe(self, source: str | None = None) -> str:
         """
         the message. `source` is the name of the Markdown file, if known.
         """

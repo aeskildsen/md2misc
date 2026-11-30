@@ -1,9 +1,9 @@
 import re
 
-from .base import Backend
-from .minted import languages
 from ..errors_warnings import Warnings
 from ..helpers import get_matching_brackets
+from .base import Backend
+from .minted import languages
 
 
 class TeXBackend(Backend):
@@ -161,7 +161,7 @@ class TeXBackend(Backend):
     def footnote(self, text: str) -> str:
         return "\\footnote{" + text + "}"
 
-    def citation(self, key: str, locator: str = None, is_range: bool = False, omit_author: bool = False) -> str:
+    def citation(self, key: str, locator: str | None = None, is_range: bool = False, omit_author: bool = False) -> str:
         tex_locator = ""
         if locator:
             tex_locator = f"[pp. {locator}]" if is_range else f"[p. {locator}]"
@@ -180,7 +180,9 @@ class TeXBackend(Backend):
     def inline_code(self, code: str) -> str:
         return "\\mintinline{" + self.minted_language + "}{" + code + "}"
 
-    def code_block(self, code: str, language: str = None, title: str = None, highlight_lines: str = None) -> str:
+    def code_block(
+        self, code: str, language: str | None = None, title: str | None = None, highlight_lines: str | None = None
+    ) -> str:
         env = r"""
 \begin{listing}[H]
 \begin{minted}{@@LANGTOKEN@@}

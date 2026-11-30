@@ -1,9 +1,9 @@
 import re
 from itertools import chain
 
-from .base import Backend
 from .. import citations, syntax, tables
 from ..errors_warnings import DocumentError, UnsupportedConstruct
+from .base import Backend
 
 
 class SchelpBackend(Backend):
@@ -80,7 +80,7 @@ class SchelpBackend(Backend):
     header_keys = ["class", "title", "summary", "related", "categories"]
     list_keys = ["related", "categories"]
 
-    def __init__(self, insertions: dict = None, bibliography=None):
+    def __init__(self, insertions: dict | None = None, bibliography=None):
         self.bibliography = bibliography  # the path of the bibliography file for the citations, or None
         self.stash = {}
         self.insertions = dict(insertions or {})
@@ -91,7 +91,7 @@ class SchelpBackend(Backend):
     # ------------------------------------------------------ the header
 
     @classmethod
-    def _header_value(cls, key: str, value, line: int = None):
+    def _header_value(cls, key: str, value, line: int | None = None):
         """
         check the value of a header key and give it its form: a list for `related` and `categories`,
         else a string.
@@ -244,7 +244,7 @@ class SchelpBackend(Backend):
         ):
             self.unsupported("link, footnote or citation in a heading", line)
 
-    def _check_citation(self, citation: str, line: int = None):
+    def _check_citation(self, citation: str, line: int | None = None):
         """
         check a citation: the text between `[` and `]`. a citation is one source or more, separated by `;`. each
         source is a key with `@` before it, and an optional locator after a comma: `@doe1999, p. 30`.
@@ -1014,7 +1014,9 @@ class SchelpBackend(Backend):
         # in the inline form of a tag, `::` in the text needs a backslash
         return self._stash(self._inline("code", code.replace("::", "\\::")))
 
-    def code_block(self, code: str, language: str = None, title: str = None, highlight_lines: str = None) -> str:
+    def code_block(
+        self, code: str, language: str | None = None, title: str | None = None, highlight_lines: str | None = None
+    ) -> str:
         if title:
             self.unsupported("code block title")
         if highlight_lines:

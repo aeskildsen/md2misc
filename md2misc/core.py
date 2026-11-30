@@ -1,22 +1,22 @@
 import importlib.resources
 
 from .backends import SchelpBackend, TeXBackend
-from .errors_warnings import DocumentError
 from .converters import (
-    MDSimple,
-    MDQuote,
-    MDList,
-    MDCode,
     MDCleaner,
-    MDReference,
-    MDHeader,
+    MDCode,
     MDFrontmatter,
+    MDHeader,
     MDInsertion,
-    MDMedia,
+    MDList,
     MDMath,
+    MDMedia,
     MDMethods,
+    MDQuote,
+    MDReference,
+    MDSimple,
     MDTable,
 )
+from .errors_warnings import DocumentError
 
 
 def default_template() -> str:

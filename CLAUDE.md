@@ -5,6 +5,7 @@ Markdown to TeX (the same output as md2tex) and to SuperCollider help (schelp). 
 ## Tests
 
 - There is no Nix tooling: the package is `pyproject.toml` only. The tests run in `.venv`, made in the `dev` distrobox with the Python of Ubuntu (in the container, `python3` on `PATH` is the Nix one of the host): `distrobox enter dev -- fish -lc 'cd <repo>; and uv venv --python /usr/bin/python3 .venv; and uv pip install --python .venv/bin/python -e ".[test]"'`. Then `distrobox enter dev -- fish -lc 'cd <repo>; and .venv/bin/python -m pytest'`. `<repo>` is the folder of this repository.
+- Before you finish a change, run `just lint` in the same way as the tests (`just lint correct` also formats).
 - The SCDoc tests need `sclang`; they are skipped without it. The host `sclang` (3.14.1, the version in `tests/schelp/SCLANG_VERSION`) is on `PATH` in the container. GitHub Actions (`.github/workflows/tests.yml`) runs the tests against the installed package, and the SCDoc tests in a `debian:forky` container, for `sclang` 3.14 (Ubuntu 24.04 has 3.13, which does not know `math::` and `subsubsection::`).
 - `tests/fixtures/*.tex` is the output of md2tex f90f23b. It is the reference. Never run `tests/battery.py build` against changed converter code. Change a `.tex` file only if the TeX output is meant to change.
 - The fixtures test article-numbered TeX and the heading variants only. After a change in the converters, also compare with the old code on edge cases.

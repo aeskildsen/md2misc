@@ -1,5 +1,7 @@
 line-length = 120
 include = ["*.py", "*.pyi"]
+# the folders of md2misc and of the helper modules of the tests, for the order of the imports
+src = [".", "tests"]
 force-exclude = true
 preview = false
 unsafe-fixes = false

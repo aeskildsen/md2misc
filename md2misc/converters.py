@@ -1,10 +1,10 @@
 import re
-from itertools import chain
+from typing import cast
 
 from . import syntax, tables
-from .helpers import process_list_indentation
-from .errors_warnings import Warnings
 from .backends import Backend
+from .errors_warnings import Warnings
+from .helpers import process_list_indentation
 
 # ---------------------------------------------------------------
 # regex based conversion from markdown to other formats;
@@ -81,7 +81,7 @@ class MDHeader:
         # remaining levels. a later pass removes the blank lines that an earlier pass left
         for group in range(1, backend.heading_groups + 1):
 
-            def write_heading(m):
+            def write_heading(m, group=group):
                 level = int(m[1])
                 if level == group or (group == backend.heading_groups and level > group):
                     return backend.heading(level, m[2])
@@ -221,7 +221,7 @@ class MDList:
             lists.append(current_list)
 
         for ls in lists:
-            ls_block = "".join([l[0] for l in ls])
+            ls_block = "".join([item[0] for item in ls])
 
             entries = []  # list of (term, definition)
             for item in ls:
@@ -287,7 +287,9 @@ class MDCode:
             string = string.replace(code, "@@BLOCKCODETOKEN@@")  # to reinject code to string later
 
             # extract info string
-            info_string = re.search(r"```([^\n]*)$", code, flags=re.M)[0].replace("```", "").strip()  # ugly but works
+            fence = re.search(r"```([^\n]*)$", code, flags=re.M)
+            assert fence is not None  # a code block starts with a fence line
+            info_string = fence[0].replace("```", "").strip()  # ugly but works
 
             # extract code body
             code_body = re.sub(r"```.*?\n((.|\n)+?)```", r"\1", code, flags=re.M)
@@ -297,7 +299,7 @@ class MDCode:
                 prefix = source[source.rfind("\n", 0, m.start()) + 1 : m.start()]
                 if re.fullmatch(r"[ \t]*(>[ \t]*)+", prefix):
                     depth = prefix.count(">")
-                    code_body = re.sub(r"^[ \t]*(?:>[ \t]?){1,%d}" % depth, "", code_body, flags=re.M)
+                    code_body = re.sub(rf"^[ \t]*(?:>[ \t]?){{1,{depth}}}", "", code_body, flags=re.M)
 
             # assume language is the first word in the info string
             # cf. https://spec.commonmark.org/0.31.2/#fenced-code-blocks
@@ -353,29 +355,30 @@ class MDReference:
         caret = re.escape(backend.escape("^"))
         fnote_pointers = re.finditer(r"\[" + caret + r"\d+\](?![ \t]*:)", string, flags=re.M)
         for match in fnote_pointers:
-            try:
-                pointer = match[0]  # extract the footnote pointer (the pointer to the actual footnote)
-                fnote_num = re.search(r"\d+", pointer)[0]  # extract the footnote n°
-                fnote_text = re.search(
-                    r"^(\[" + caret + fnote_num + r"\]:) *(.+\n?)", string, flags=re.M
-                )  # match the proper footnote (with the good fnote_num)
-                # remove the pointer + normalize space
-                note = re.sub(r"\s+", " ", fnote_text[0].replace(fnote_text[1], "")).strip()
-
-                if not re.search(r"^\s*$", note):  # if the note isn't empty; else, delete it
-                    note = backend.footnote(note)
-                    string = string.replace(fnote_text[0], "")  # delete the markdown footnote
-                    string = string.replace(pointer, note)  # add the footnote to string
-                else:
-                    # delete the footnote body and pointers
-                    string = string.replace(pointer, "")
-                    string = string.replace(fnote_text[0], "")
-
-            except TypeError:
+            pointer = match[0]  # extract the footnote pointer (the pointer to the actual footnote)
+            number = re.search(r"\d+", pointer)
+            assert number is not None  # a pointer has digits
+            fnote_num = number[0]  # extract the footnote n°
+            fnote_text = re.search(
+                r"^(\[" + caret + fnote_num + r"\]:) *(.+\n?)", string, flags=re.M
+            )  # match the proper footnote (with the good fnote_num)
+            if fnote_text is None:
                 # a footnote pointer may point to nothing; conversely, a footnote
                 # may to have a ref in the body. in that case, pass now and delete every loose
                 # footnote part right after
-                pass
+                continue
+            # remove the pointer + normalize space
+            note = re.sub(r"\s+", " ", fnote_text[0].replace(fnote_text[1], "")).strip()
+
+            if not re.search(r"^\s*$", note):  # if the note isn't empty; else, delete it
+                note = backend.footnote(note)
+                string = string.replace(fnote_text[0], "")  # delete the markdown footnote
+                string = string.replace(pointer, note)  # add the footnote to string
+            else:
+                # delete the footnote body and pointers
+                string = string.replace(pointer, "")
+                string = string.replace(fnote_text[0], "")
+
         # delete all loose footnote strings
         string = re.sub(r"\[" + caret + r"\d+\](?![ \t]*:)", "", string, flags=re.M)
         string = re.sub(r"(\[" + caret + r"\d+\]:)(.+\n?)*", "", string, flags=re.M)
@@ -457,7 +460,11 @@ class MDReference:
                 citation_text = backend.citations(keys)
             else:
                 # only one citation, so we split into citation key and locator
-                ref_components = re.match(r"(-?@[^, ]+)(, (?:p\. )?(\d+\b(?!-))|, (?:pp\. )?(\d+-\d+))?", ref_string[1])
+                # a citation of another form, such as `[@ doe]`, has no match and stops with a TypeError
+                ref_components = cast(
+                    "re.Match[str]",
+                    re.match(r"(-?@[^, ]+)(, (?:p\. )?(\d+\b(?!-))|, (?:pp\. )?(\d+-\d+))?", ref_string[1]),
+                )
                 citation_key = ref_components[1]
                 locator = ref_components[3] or ref_components[4]
                 omit_author = citation_key.startswith("-")
@@ -827,7 +834,8 @@ class MDTable:
             return string
 
         def write(match):
-            header, rows = None, []
+            header: list = []
+            rows = []
             for line in match[1].split("\n"):
                 if line.startswith(MDTable.header):
                     header = line[len(MDTable.header) :].split(MDTable.separator)

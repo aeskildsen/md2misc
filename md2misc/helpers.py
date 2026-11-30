@@ -42,9 +42,9 @@ def process_list_indentation(lstext):
             ]
     """
     lsitems = []  # list of lists : [item content, indentation level]
-    firstindent = len(re.search(r"^\s*", lstext)[0])  # base indentation level
+    firstindent = len(lstext) - len(lstext.lstrip())  # base indentation level
     for item in re.split(r"\n", lstext):
-        indent = len(re.search(r"^\s*", item)[0]) - firstindent
+        indent = len(item) - len(item.lstrip()) - firstindent
         if indent < 0:
             raise IndentationException(key="firstindent", lstext=lstext)  # raise an error, print error msg, exit
         else:
@@ -59,7 +59,7 @@ def process_list_indentation(lstext):
     # - check that all levels have a common multiplier
     # - replace absolute number of spaces (li[1]) by indentation level (li[1] / mult)
     # - if an item jumps indentation level (e.g., goes from level 1 to level3), correct it
-    if len(set([li[1] for li in lsitems])) > 1:  # if there are different indentation levels
+    if len({li[1] for li in lsitems}) > 1:  # if there are different indentation levels
         mult = next((li[1] for li in lsitems if li[1] != 0), 0)  # the first indented item is the multiplier
 
         for li in lsitems:

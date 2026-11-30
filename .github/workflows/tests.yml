@@ -6,6 +6,17 @@ on:
   pull_request:
 
 jobs:
+  # ruff and basedpyright, with the Python that the package needs at least.
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[test]"
+      - run: bash just/project/lint.sh
+
   # All tests against the installed package. Without sclang, the SCDoc tests are skipped. The citation tests run
   # with the pandoc of Ubuntu; the comparison of whole files is skipped if it is not the version in
   # tests/schelp/PANDOC_VERSION.

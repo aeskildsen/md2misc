@@ -16,7 +16,7 @@ class Backend:
     # the name of the format, for messages
     name = "this"
 
-    def unsupported(self, construct: str, line: int = None):
+    def unsupported(self, construct: str, line: int | None = None):
         """
         stop the conversion: the format has no way to write `construct`. `line` is the line of the construct in
         the Markdown text, if it is known.
@@ -45,6 +45,30 @@ class Backend:
     # whether the quote marks (`>`) are removed from the lines of a code block in a block quote.
     # md2tex keeps them in the code
     strip_quote_marks_in_code = False
+
+    # whether the format has methods sections (`MDMethods`). a backend that sets it also sets the next three
+    # attributes and `method_heading_regex()`
+    supports_methods = False
+
+    # the methods sections: the text of a level 2 heading, in lower case, to the mark of the method names
+    methods_sections: dict = {}
+
+    # the text that starts the paragraph of a return value
+    returns_mark = ""
+
+    # a heading that starts the discussion of a method
+    discussion_heading_regex = ""
+
+    # whether the format has tables outside the methods sections (`MDTable`). a backend that sets it also
+    # overrides `table()`
+    supports_tables = False
+
+    @staticmethod
+    def method_heading_regex(mark: str) -> str:
+        """
+        the form of a method heading in a methods section. `mark` is the mark of the section.
+        """
+        raise NotImplementedError
 
     def check_source(self, markdown: str):
         """
@@ -149,13 +173,19 @@ class Backend:
         """
         self.unsupported("link")
 
+    def table(self, header: list, rows: list) -> str:
+        """
+        write a table. `header` is the cells of the header row, `rows` the cells of each body row.
+        """
+        self.unsupported("table")
+
     def insertion(self, name: str) -> str:
         """
         write what the caller gave for the insertion point `name`. only called if `supports_insertions` is true.
         """
         raise NotImplementedError
 
-    def internal_link(self, target: str, text: str):
+    def internal_link(self, target: str, text: str) -> str | None:
         """
         write a link to a target that is not an external URL (a page or a file, for example).
         `target` and `text` are escaped. return `None` to leave the link as it is in the text.
@@ -168,7 +198,7 @@ class Backend:
         """
         self.unsupported("footnote")
 
-    def citation(self, key: str, locator: str = None, is_range: bool = False, omit_author: bool = False) -> str:
+    def citation(self, key: str, locator: str | None = None, is_range: bool = False, omit_author: bool = False) -> str:
         """
         write a citation of one source. `locator` is a page number, or a range of pages if
         `is_range` is true. `omit_author` is true if the author must not be named.
@@ -200,7 +230,9 @@ class Backend:
         """
         raise NotImplementedError
 
-    def code_block(self, code: str, language: str = None, title: str = None, highlight_lines: str = None) -> str:
+    def code_block(
+        self, code: str, language: str | None = None, title: str | None = None, highlight_lines: str | None = None
+    ) -> str:
         """
         write a block of code. `code` is not escaped. `language` is the language from the info string
         of the code block, if any. `title` is the title, if any. `highlight_lines` is the lines to

@@ -45,11 +45,11 @@ BUILD_REPO = Path.home() / "gp/klsc-book-build"
 REPO = HERE.parent
 
 # The arguments that the book build gives to convert().
-CONVERT_ARGS = dict(
-    document_class="article",
-    minted_language="./sc_lexer.py:SuperColliderLexer",
-    override_language=True,
-)
+CONVERT_ARGS = {
+    "document_class": "article",
+    "minted_language": "./sc_lexer.py:SuperColliderLexer",
+    "override_language": True,
+}
 
 # The private markers that the book build puts into the Markdown.
 MARKER_RE = re.compile(
@@ -142,12 +142,14 @@ def load_preprocessor(workdir: Path):
     sys.path.insert(0, str(BUILD_REPO))
     # parse_docs imports md2tex at module level, but the preprocessing never
     # calls it. A stand-in module is enough.
-    sys.modules.setdefault("md2tex", types.SimpleNamespace(convert=None))
+    stand_in = types.ModuleType("md2tex")
+    setattr(stand_in, "convert", None)
+    sys.modules.setdefault("md2tex", stand_in)
     parse_docs = importlib.import_module("parse_docs")
 
     (workdir / "tex/diagrams").mkdir(parents=True)
     os.chdir(workdir)
-    parse_docs.MERMAID_DIAGRAM_DIR = "./tex/diagrams/"
+    setattr(parse_docs, "MERMAID_DIAGRAM_DIR", "./tex/diagrams/")
     parse_docs.subprocess.run = lambda *a, **k: None  # no headless browser
     return parse_docs.preprocess_mkdocs_markdown
 

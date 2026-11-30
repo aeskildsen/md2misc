@@ -8,7 +8,7 @@ The [`just`](https://just.systems) recipes run the common tasks. Activate the vi
 |---|---|
 | `just check` | `just test` |
 | `just test` | all tests (`pytest`) |
-| `just lint` | `actionlint` |
+| `just lint` | `actionlint`, `ruff check`, `ruff format --check` and `basedpyright`; `just lint correct` also fixes and formats |
 | `just build` | the wheel and the sdist, in `dist/` (needs [`uv`](https://docs.astral.sh/uv/)) |
 | `just release X.Y.Z` | makes the release tag (see [Releases](#releases)) |
 
@@ -32,7 +32,7 @@ Each version of `sclang` from 3.14 must parse the schelp output with no error an
 
 The tests of the citations run `pandoc`. They are skipped if `pandoc` is not on `PATH` or in the `PANDOC` environment variable. With `MD2MISC_REQUIRE_PANDOC=1`, a missing `pandoc` is an error. The text of a citation can change between versions of Pandoc: the tests compare the files of the fixtures with a bibliography only with the version in `tests/schelp/PANDOC_VERSION`.
 
-GitHub Actions (`.github/workflows/tests.yml`) runs all tests against the installed package with several Python versions. It runs the SCDoc tests with the SuperCollider of Debian forky (Ubuntu 24.04 has 3.13). Both jobs install the `pandoc` of the distribution.
+GitHub Actions (`.github/workflows/tests.yml`) runs the checks of `ruff` and `basedpyright`. It runs all tests against the installed package with several Python versions. It runs the SCDoc tests with the SuperCollider of Debian forky (Ubuntu 24.04 has 3.13). Both jobs install the `pandoc` of the distribution.
 
 ## Test files
 

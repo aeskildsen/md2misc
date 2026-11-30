@@ -94,7 +94,7 @@ def body_of(html: str) -> str:
     return body.strip() + "\n"
 
 
-def find_sclang(path: str = None):
+def find_sclang(path: str | None = None):
     """The path of sclang, or `None`."""
     return path or os.environ.get("SCLANG") or shutil.which("sclang")
 
@@ -114,7 +114,7 @@ def fixture_version() -> str:
     return VERSION_FILE.read_text().strip()
 
 
-def render_texts(sclang: str, texts: dict, timeout: int = 180, copied: list = None) -> dict:
+def render_texts(sclang: str, texts: dict, timeout: int = 180, copied: list | None = None) -> dict:
     """
     Render schelp texts with SCDoc, in one run of sclang. `texts` maps a name (letters, digits and `-`) to a
     schelp text. A text without a header gets a test header. Return, by name, the body of the HTML page, or a
