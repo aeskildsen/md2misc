@@ -100,6 +100,7 @@ class Warnings:
         "list_deep_nesting": "deep list nesting. you may need to change base tex options in the header.",
         "lang_not_supported": "language `@@TOKEN@@` is not supported by minted/Pygments. see https://pygments.org/languages/ for a list of supported languages.",
         "link_type_not_supported": "type of link `@@TOKEN@@` is not supported. leaving as is...",
+        "citation_author_not_omitted": "`@@TOKEN@@`: the author cannot be omitted in a citation of more than one source",
     }
 
     def __init__(self, key, val=None):

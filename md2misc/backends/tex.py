@@ -2,7 +2,7 @@ import re
 
 from ..errors_warnings import Warnings
 from ..helpers import get_matching_brackets
-from .base import Backend
+from .base import Backend, CitationSource
 from .minted import languages
 
 
@@ -52,7 +52,6 @@ class TeXBackend(Backend):
         string = string.replace(r"#", r"\#")
         string = string.replace("$", r"\$")
         string = string.replace("%", r"\%")
-        string = string.replace(r"$", r"\&")
         # string = string.replace(r"~", r"\~") # leads to an error if ~ is used in an inline quote
         string = string.replace("_", r"\_")
         string = string.replace("&", r"\&")
@@ -161,15 +160,41 @@ class TeXBackend(Backend):
     def footnote(self, text: str) -> str:
         return "\\footnote{" + text + "}"
 
-    def citation(self, key: str, locator: str | None = None, is_range: bool = False, omit_author: bool = False) -> str:
-        tex_locator = ""
-        if locator:
-            tex_locator = f"[pp. {locator}]" if is_range else f"[p. {locator}]"
+    def citation(
+        self,
+        key: str,
+        locator: str | None = None,
+        is_range: bool = False,
+        omit_author: bool = False,
+        suffix: str = "",
+    ) -> str:
         command = "\\parencite*" if omit_author else "\\parencite"
-        return command + tex_locator + "{" + key + "}"
+        return command + self._postnote(locator, is_range, suffix) + "{" + self._key(key) + "}"
 
     def citations(self, keys: str) -> str:
-        return "\\parencites{" + keys + "}"
+        return "\\parencites{" + self._key(keys) + "}"
+
+    def qualified_citations(self, sources: list[CitationSource]) -> str:
+        return "\\parencites" + "".join(
+            self._postnote(source.locator, source.is_range, source.suffix) + "{" + self._key(source.key) + "}"
+            for source in sources
+        )
+
+    @staticmethod
+    def _key(key: str) -> str:
+        """
+        a citation key as `biblatex` reads it: without the escapes that `escape()` put in the text.
+        """
+        return key.replace("\\_", "_").replace("\\&", "&").replace("\\$", "$")
+
+    @staticmethod
+    def _postnote(locator: str | None, is_range: bool, suffix: str) -> str:
+        """
+        the optional argument of a citation command: the pages with their label, and the text after them.
+        """
+        if locator:
+            suffix = ("pp. " if is_range else "p. ") + locator + suffix
+        return f"[{suffix}]" if suffix else ""
 
     def inline_math(self, expression: str) -> str:
         return "\\(" + expression + "\\)"
